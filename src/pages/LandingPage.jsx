@@ -84,20 +84,20 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 50, alignItems: 'center' }}>
+          <div className="landing-hero-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 50, alignItems: 'center' }}>
             {/* Left */}
             <div>
               <div className="hero-eyebrow">
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981', display: 'inline-block', boxShadow: '0 0 8px #10B981' }} />
                 Autonomous Travel Dispatch
               </div>
-              <h1 style={{ fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', sans-serif", fontSize: 'clamp(38px, 5vw, 58px)', fontWeight: 800, lineHeight: 1.08, letterSpacing: '-0.03em', marginBottom: 20, color: 'var(--text-primary)' }}>
+              <h1 style={{ fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', sans-serif", fontSize: 'clamp(32px, 5vw, 58px)', fontWeight: 800, lineHeight: 1.08, letterSpacing: '-0.03em', marginBottom: 20, color: 'var(--text-primary)' }}>
                 Travel Smart.<br />
                 <span className="gold-gradient-text" style={{ fontFamily: "'Newsreader', 'Bodoni Moda', serif", fontStyle: 'italic', fontWeight: 400 }}>
                   Spend with intentional clarity.
                 </span>
               </h1>
-              <p style={{ fontSize: 18, lineHeight: 1.7, color: 'var(--text-secondary)', marginBottom: 36, maxWidth: 480 }}>
+              <p style={{ fontSize: 17, lineHeight: 1.7, color: 'var(--text-secondary)', marginBottom: 32, maxWidth: 480 }}>
                 Plan expeditions, estimate precise multi-currency travel ledgers, and harness real-time AI recommendations — turning wanderlust into friction-free, perfectly budgeted journeys.
               </p>
               <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
@@ -109,7 +109,7 @@ export default function LandingPage() {
                 </Link>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 40 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 36, flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex' }}>
                   {['A','B','C','D'].map((l,i) => (
                     <div key={l} style={{ width: 32, height: 32, borderRadius: '50%', background: `hsl(${40 + i*15}, 75%, 48%)`, border: '2px solid var(--bg)', marginRight: -8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0B0F12', fontWeight: 800, fontSize: 12 }}>{l}</div>
@@ -125,7 +125,7 @@ export default function LandingPage() {
             </div>
 
             {/* Right - Hero Visual (Stitch Obsidian Featured Dispatch Frame) */}
-            <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+            <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%', maxWidth: '100%', overflow: 'hidden', padding: '10px 4px' }}>
               <div style={{ position: 'relative', width: '100%', maxWidth: 520 }}>
                 {/* Main Luxury Frame */}
                 <div className="luxury-card" style={{ padding: 10, borderRadius: 20, border: '1px solid rgba(212, 175, 55, 0.35)', boxShadow: '0 20px 50px rgba(0,0,0,0.8)' }}>
@@ -142,13 +142,13 @@ export default function LandingPage() {
                     <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(11,15,18,0.95) 0%, transparent 60%)' }} />
 
                     {/* Bottom Caption & Coordinates */}
-                    <div style={{ position: 'absolute', bottom: 14, left: 16, right: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', color: 'white' }}>
+                    <div style={{ position: 'absolute', bottom: 14, left: 16, right: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', color: 'white', flexWrap: 'wrap', gap: 8 }}>
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                           <span style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.15em', background: 'linear-gradient(135deg, #D4AF37, #B89028)', color: '#0B0F12', fontWeight: 800, padding: '2px 6px', borderRadius: 4 }}>Featured Dispatch</span>
                           <span style={{ fontSize: 10, color: '#E5C158', letterSpacing: '0.08em', fontFamily: 'monospace' }}>32°44'N 17°00'W</span>
                         </div>
-                        <div style={{ fontSize: 18, fontWeight: 700, fontFamily: "'Space Grotesk', sans-serif", color: '#FFFFFF' }}>5-Day Madeira Coastal Ridge</div>
+                        <div style={{ fontSize: 17, fontWeight: 700, fontFamily: "'Space Grotesk', sans-serif", color: '#FFFFFF' }}>5-Day Madeira Coastal Ridge</div>
                         <div style={{ fontSize: 12, color: '#CBD5E1', fontStyle: 'italic' }}>Moderate Trek · Atlantic Maritime Route</div>
                       </div>
                       <span style={{ background: 'rgba(11,15,18,0.85)', border: '1px solid rgba(212,175,55,0.35)', color: '#F2CA50', fontSize: 10, fontWeight: 700, padding: '4px 8px', borderRadius: 4, letterSpacing: '0.05em' }}>
@@ -159,24 +159,24 @@ export default function LandingPage() {
                 </div>
 
                 {/* Floating Badge 1: Top Right AI Forecast */}
-                <div className="floating-card" style={{ top: -14, right: -14, background: 'rgba(21, 27, 32, 0.95)', border: '1px solid rgba(212, 175, 55, 0.4)' }}>
-                  <div style={{ width: 32, height: 32, borderRadius: 8, background: '#0E1317', border: '1px solid rgba(212,175,55,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F2CA50' }}>
-                    <Sparkles size={16} />
+                <div className="floating-card hero-floating-top" style={{ top: -14, right: 8, background: 'rgba(21, 27, 32, 0.95)', border: '1px solid rgba(212, 175, 55, 0.4)' }}>
+                  <div style={{ width: 30, height: 30, borderRadius: 8, background: '#0E1317', border: '1px solid rgba(212,175,55,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F2CA50' }}>
+                    <Sparkles size={15} />
                   </div>
                   <div>
                     <div style={{ fontSize: 9, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>ESTIMATED ITINERARY</div>
-                    <div style={{ fontSize: 15, fontWeight: 800, color: '#F2CA50' }}>₹18,500 <span style={{ fontSize: 11, fontWeight: 400, color: '#94A3B8' }}>/ pax</span></div>
+                    <div style={{ fontSize: 14, fontWeight: 800, color: '#F2CA50' }}>₹18,500 <span style={{ fontSize: 10, fontWeight: 400, color: '#94A3B8' }}>/ pax</span></div>
                   </div>
                 </div>
 
                 {/* Floating Badge 2: Bottom Left Verified Route */}
-                <div className="floating-card" style={{ bottom: -16, left: -14, background: 'rgba(14, 19, 23, 0.95)', border: '1px solid rgba(16, 185, 129, 0.4)' }}>
-                  <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'rgba(16, 185, 129, 0.2)', border: '1px solid rgba(16, 185, 129, 0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10B981' }}>
-                    <span style={{ fontSize: 14, fontWeight: 900 }}>✓</span>
+                <div className="floating-card hero-floating-bottom" style={{ bottom: -16, left: 8, background: 'rgba(14, 19, 23, 0.95)', border: '1px solid rgba(16, 185, 129, 0.4)' }}>
+                  <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'rgba(16, 185, 129, 0.2)', border: '1px solid rgba(16, 185, 129, 0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10B981' }}>
+                    <span style={{ fontSize: 13, fontWeight: 900 }}>✓</span>
                   </div>
                   <div>
-                    <div style={{ fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#10B981', fontWeight: 700 }}>OPTIMAL ROUTE FOUND</div>
-                    <div style={{ fontSize: 12, color: '#94A3B8' }}>Automated rate lock saved 14% on stay & transit</div>
+                    <div style={{ fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#10B981', fontWeight: 700 }}>OPTIMAL ROUTE FOUND</div>
+                    <div style={{ fontSize: 11, color: '#94A3B8' }}>Automated rate lock saved 14% on stay & transit</div>
                   </div>
                 </div>
               </div>
@@ -195,11 +195,11 @@ export default function LandingPage() {
       {/* Stats */}
       <section style={{ padding: '50px 0', background: 'linear-gradient(180deg, #0C1014 0%, #11161A 100%)', borderTop: '1px solid rgba(255,255,255,0.08)', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
         <div className="container">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 24, textAlign: 'center' }}>
+          <div className="landing-stats-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 24, textAlign: 'center' }}>
             {stats.map(s => (
               <div key={s.label}>
-                <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 36, fontWeight: 800, marginBottom: 4, color: '#F2CA50' }}>{s.value}</div>
-                <div style={{ fontSize: 13, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600 }}>{s.label}</div>
+                <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 'clamp(28px, 4vw, 36px)', fontWeight: 800, marginBottom: 4, color: '#F2CA50' }}>{s.value}</div>
+                <div style={{ fontSize: 12, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600 }}>{s.label}</div>
               </div>
             ))}
           </div>
@@ -233,7 +233,7 @@ export default function LandingPage() {
       {/* Popular Destinations */}
       <section className="section" style={{ background: 'var(--bg-surface)', paddingTop: 70, paddingBottom: 70 }}>
         <div className="container">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 40 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 40, flexWrap: 'wrap', gap: 16 }}>
             <div>
               <div className="section-eyebrow">Explore Destinations</div>
               <h2 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 32, fontWeight: 700, letterSpacing: '-0.02em' }}>Popular with travelers</h2>
@@ -242,7 +242,7 @@ export default function LandingPage() {
               View All <ChevronRight size={16} />
             </Link>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20 }}>
+          <div className="landing-dests-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 20 }}>
             {featuredDests.map(dest => (
               <Link key={dest.id} to={`/destinations`} className="destination-card" style={{ textDecoration: 'none' }}>
                 <img
@@ -287,7 +287,7 @@ export default function LandingPage() {
             <div className="section-eyebrow">Testimonials</div>
             <h2 className="section-title">Travelers love TripMate AI</h2>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 24 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 20 }}>
             {testimonials.map(t => (
               <div key={t.name} className="card">
                 <div style={{ display: 'flex', gap: 2, marginBottom: 14 }}>
@@ -308,15 +308,15 @@ export default function LandingPage() {
       </section>
 
       {/* CTA Banner */}
-      <section style={{ padding: '80px 0', background: 'linear-gradient(135deg, #0B0F12 0%, #151B20 50%, #1A2228 100%)', borderTop: '1px solid rgba(212,175,55,0.25)' }}>
+      <section style={{ padding: '60px 0', background: 'linear-gradient(135deg, #0B0F12 0%, #151B20 50%, #1A2228 100%)', borderTop: '1px solid rgba(212,175,55,0.25)' }}>
         <div className="container" style={{ textAlign: 'center' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 14px', background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.3)', borderRadius: 999, fontSize: 12, color: '#F2CA50', marginBottom: 24, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 14px', background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.3)', borderRadius: 999, fontSize: 12, color: '#F2CA50', marginBottom: 20, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
             <Zap size={14} /> Start for free today
           </div>
-          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 44, fontWeight: 800, color: 'white', marginBottom: 16, letterSpacing: '-0.025em' }}>
+          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 'clamp(28px, 5vw, 44px)', fontWeight: 800, color: 'white', marginBottom: 16, letterSpacing: '-0.025em', lineHeight: 1.2 }}>
             Your next adventure,<br />planned smarter with AI.
           </h2>
-          <p style={{ fontSize: 18, color: '#94A3B8', marginBottom: 40, maxWidth: 520, margin: '0 auto 40px' }}>
+          <p style={{ fontSize: 16, color: '#94A3B8', marginBottom: 32, maxWidth: 520, margin: '0 auto 32px' }}>
             Join 50,000+ travelers who plan smarter, spend with intentional clarity, and travel more with TripMate AI.
           </p>
           <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -331,6 +331,34 @@ export default function LandingPage() {
       </section>
 
       <Footer />
+
+      <style>{`
+        @media (max-width: 900px) {
+          .landing-hero-grid {
+            grid-template-columns: 1fr !important;
+            gap: 36px !important;
+          }
+        }
+        @media (max-width: 768px) {
+          .landing-stats-grid {
+            grid-template-columns: repeat(2, 1fr) !important;
+            gap: 16px !important;
+          }
+          .hero-floating-top {
+            top: 8px !important;
+            right: 8px !important;
+          }
+          .hero-floating-bottom {
+            bottom: 8px !important;
+            left: 8px !important;
+          }
+        }
+        @media (max-width: 480px) {
+          .landing-stats-grid {
+            grid-template-columns: 1fr !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }

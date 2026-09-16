@@ -101,12 +101,9 @@ export default function AIAdvisor() {
   return (
     <div className="page-content" style={{ paddingTop: 'calc(var(--header-height) + 24px)', maxWidth: 1160 }}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
+      <div className="page-header-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24, flexWrap: 'wrap', gap: 16 }}>
         <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 12px', background: 'var(--primary-light)', borderRadius: 999, fontSize: 12, fontWeight: 700, color: 'var(--primary)', marginBottom: 8 }}>
-            <Sparkles size={13} /> Interactive AI Advisor
-          </div>
-          <h1 style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 26, fontWeight: 800, margin: '0 0 4px 0' }}>
+          <h1 style={{ fontFamily: "'Space Grotesk', 'Plus Jakarta Sans'", fontSize: 24, fontWeight: 700, marginBottom: 4 }}>
             AI Travel Advisor & Live Planner ✨
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: 0 }}>
@@ -114,7 +111,7 @@ export default function AIAdvisor() {
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="page-header-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Link to="/research" className="btn btn-secondary btn-sm" style={{ textDecoration: 'none' }}>
             View Full Research <ArrowRight size={14} />
           </Link>
@@ -127,7 +124,7 @@ export default function AIAdvisor() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 24 }}>
+      <div className="ai-advisor-layout">
         {/* Chat Column */}
         <div>
           {/* Quick Prompts Chips */}
@@ -296,7 +293,7 @@ export default function AIAdvisor() {
             <h4 style={{ margin: '0 0 10px 0', fontSize: 14, fontWeight: 700 }}>💡 AI Instant Optimizations</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12, color: 'var(--text-secondary)' }}>
               <div style={{ padding: '8px 10px', background: 'rgba(16, 185, 129, 0.08)', borderRadius: 8, border: '1px solid rgba(16, 185, 129, 0.2)' }}>
-                <strong>Scooter vs Cab:</strong> Save ₹3,100 on local transit in Goa.
+                <strong>Auto vs Private Cab:</strong> Save ₹1,800+ on local transit in {activeTrip?.destination || 'your destination'}.
               </div>
               <div style={{ padding: '8px 10px', background: 'rgba(59, 130, 246, 0.08)', borderRadius: 8, border: '1px solid rgba(59, 130, 246, 0.2)' }}>
                 <strong>Train vs Flight:</strong> Save ₹8,000+ for 2 travelers.

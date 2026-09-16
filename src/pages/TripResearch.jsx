@@ -23,6 +23,7 @@ export default function TripResearch({ defaultTab = 'overview' }) {
   } = useApp();
 
   const [activeTab, setActiveTab] = useState(defaultTab);
+  const [transportFilter, setTransportFilter] = useState('All');
   const [attractionFilter, setAttractionFilter] = useState('All');
   const [attractionSort, setAttractionSort] = useState('recommended');
 
@@ -196,7 +197,7 @@ export default function TripResearch({ defaultTab = 'overview' }) {
       {activeTab === 'overview' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           {/* 3-Tier Budget Card */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
+          <div className="grid-responsive-3" style={{ gap: 16 }}>
             {/* Minimum Budget */}
             <div className="card" style={{ padding: 22, borderLeft: '4px solid #10b981' }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: '#10b981', textTransform: 'uppercase', marginBottom: 4 }}>
@@ -277,7 +278,7 @@ export default function TripResearch({ defaultTab = 'overview' }) {
             </div>
 
             {/* Category Cards Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
+            <div className="grid-responsive-4" style={{ gap: 14 }}>
               {[
                 { label: 'Transportation', value: p.categories.transportation, color: '#3b82f6', sub: selectedTransport ? `${selectedTransport.type} (${selectedTransport.provider})` : 'Unselected', tab: 'transport' },
                 { label: 'Hotel & Stay', value: p.categories.accommodation, color: '#8b5cf6', sub: selectedHotel ? `${selectedHotel.name} (${selectedHotel.area})` : 'Unselected', tab: 'hotels' },
@@ -359,97 +360,226 @@ export default function TripResearch({ defaultTab = 'overview' }) {
                 Transportation Options ({from} ➔ {destination})
               </h2>
               <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
-                Compare Flight, Train, Bus, and Road options. Click "Select Option" to apply your choice to your budget.
+                Compare live Bus schedules, IRCTC Trains, Flights, and Ferry/Road connections. Click "Select Option" to apply to your trip budget.
               </p>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--text-muted)' }}>
               <Shield size={14} color="#10b981" />
-              <span>Verified Estimates · Source: Aggregator Index</span>
+              <span>Live Partner Feeds · RedBus, IRCTC & DGCA Schedules</span>
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 18 }}>
-            {researchData.transportOptions.map(opt => {
-              const isSelected = selectedTransport?.id === opt.id;
-              const Icon = opt.type === 'Flight' ? Plane : opt.type === 'Train' ? Train : opt.type === 'Bus' ? Bus : Car;
-
+          {/* Mode Filter Pills */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {[
+              { id: 'All', label: 'All Modes', count: researchData.transportOptions.length },
+              { id: 'bus', label: '🚌 Buses (Live Schedules)', count: researchData.transportOptions.filter(t => t.category === 'bus').length },
+              { id: 'train', label: '🚆 Trains (IRCTC)', count: researchData.transportOptions.filter(t => t.category === 'train').length },
+              { id: 'flight', label: '✈ Flights (Airways)', count: researchData.transportOptions.filter(t => t.category === 'flight').length },
+              { id: 'car', label: '🚢 Sea Ferry & Cab', count: researchData.transportOptions.filter(t => t.category === 'car').length },
+            ].map(pill => {
+              const isSelected = transportFilter === pill.id;
+              if (pill.count === 0 && pill.id !== 'All') return null;
               return (
-                <div
-                  key={opt.id}
-                  className="card card-hover"
+                <button
+                  key={pill.id}
+                  onClick={() => setTransportFilter(pill.id)}
                   style={{
-                    padding: 22,
-                    borderRadius: 16,
-                    border: isSelected ? '2px solid var(--primary)' : '1px solid var(--border)',
-                    position: 'relative',
-                    background: isSelected ? 'rgba(37, 99, 235, 0.02)' : 'var(--bg-card)'
+                    padding: '8px 16px',
+                    borderRadius: 999,
+                    border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border)',
+                    background: isSelected ? 'var(--primary)' : 'var(--bg-surface)',
+                    color: isSelected ? 'white' : 'var(--text-secondary)',
+                    fontSize: 13,
+                    fontWeight: isSelected ? 700 : 500,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    transition: 'all 0.15s'
                   }}
                 >
-                  {/* Top Badges */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <div style={{ width: 38, height: 38, borderRadius: 10, background: 'var(--primary-light)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Icon size={18} />
-                      </div>
-                      <div>
-                        <div style={{ fontWeight: 800, fontSize: 16 }}>{opt.type} · {opt.provider}</div>
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Class: {opt.classType}</div>
-                      </div>
-                    </div>
-                    {isSelected && (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', background: '#dcfce7', color: '#166534', borderRadius: 999, fontSize: 11, fontWeight: 700 }}>
-                        <Check size={12} /> Selected Option
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Timing & Route */}
-                  <div style={{ background: 'var(--bg)', padding: '12px 14px', borderRadius: 10, marginBottom: 16 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
-                      <div><strong>Dep:</strong> {opt.departure}</div>
-                      <div style={{ color: 'var(--primary)', fontWeight: 700 }}>{opt.duration}</div>
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 2 }}>
-                      <strong>Arr:</strong> {opt.arrival}
-                    </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      Route: {opt.departureLocation} ➔ {opt.arrivalLocation} ({opt.stops})
-                    </div>
-                  </div>
-
-                  {/* Pros & Cons */}
-                  <div style={{ fontSize: 12, marginBottom: 16 }}>
-                    <div style={{ fontWeight: 700, color: '#16a34a', marginBottom: 4 }}>✓ Advantages:</div>
-                    {opt.pros.map((pro, i) => (
-                      <div key={i} style={{ color: 'var(--text-secondary)', paddingLeft: 10, marginBottom: 2 }}>• {pro}</div>
-                    ))}
-                    <div style={{ fontWeight: 700, color: '#dc2626', marginTop: 8, marginBottom: 4 }}>⚠ Consideration:</div>
-                    {opt.cons.map((con, i) => (
-                      <div key={i} style={{ color: 'var(--text-muted)', paddingLeft: 10, marginBottom: 2 }}>• {con}</div>
-                    ))}
-                  </div>
-
-                  {/* Price & Action */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 14, borderTop: '1px solid var(--border)' }}>
-                    <div>
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Total for {travelers} Travelers:</div>
-                      <div style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 22, fontWeight: 800, color: 'var(--primary)' }}>
-                        ₹{opt.totalPrice.toLocaleString('en-IN')}
-                      </div>
-                      <div style={{ fontSize: 11, color: '#64748b' }}>₹{opt.pricePerPerson}/person · {opt.source}</div>
-                    </div>
-
-                    <button
-                      onClick={() => chooseTransport(opt)}
-                      className={`btn ${isSelected ? 'btn-secondary' : 'btn-primary'} btn-sm`}
-                      style={{ padding: '8px 18px', fontWeight: 700 }}
-                    >
-                      {isSelected ? '✓ Selected' : 'Select Option'}
-                    </button>
-                  </div>
-                </div>
+                  <span>{pill.label}</span>
+                  <span style={{
+                    fontSize: 11,
+                    padding: '1px 6px',
+                    borderRadius: 999,
+                    background: isSelected ? 'rgba(255,255,255,0.25)' : 'var(--border)',
+                    color: isSelected ? 'white' : 'var(--text-muted)',
+                    fontWeight: 700
+                  }}>
+                    {pill.count}
+                  </span>
+                </button>
               );
             })}
+          </div>
+
+          {/* Transport Cards Grid */}
+          <div className="grid-responsive-2" style={{ gap: 18 }}>
+            {researchData.transportOptions
+              .filter(opt => transportFilter === 'All' || opt.category === transportFilter)
+              .map(opt => {
+                const isSelected = selectedTransport?.id === opt.id;
+                const Icon = opt.category === 'flight' ? Plane : opt.category === 'train' ? Train : opt.category === 'bus' ? Bus : Car;
+
+                return (
+                  <div
+                    key={opt.id}
+                    className="card card-hover"
+                    style={{
+                      padding: 22,
+                      borderRadius: 16,
+                      border: isSelected ? '2px solid var(--primary)' : '1px solid var(--border)',
+                      position: 'relative',
+                      background: isSelected ? 'rgba(37, 99, 235, 0.03)' : 'var(--bg-card)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between'
+                    }}
+                  >
+                    <div>
+                      {/* Top Badges */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <div style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--primary-light)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            <Icon size={20} />
+                          </div>
+                          <div>
+                            <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text-primary)' }}>
+                              {opt.provider}
+                            </div>
+                            <div style={{ fontSize: 12, color: 'var(--primary)', fontWeight: 600 }}>
+                              {opt.busModel || opt.classType || opt.type}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          {opt.rating && (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: '3px 8px', background: 'rgba(234, 179, 8, 0.15)', color: '#ca8a04', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>
+                              <Star size={12} fill="#ca8a04" /> {opt.rating} {opt.reviewsCount ? `(${opt.reviewsCount.toLocaleString()})` : ''}
+                            </span>
+                          )}
+                          {isSelected && (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', background: '#dcfce7', color: '#166534', borderRadius: 999, fontSize: 11, fontWeight: 700 }}>
+                              <Check size={12} /> Selected
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Live Schedule Header */}
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, fontSize: 11, color: 'var(--text-muted)' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <span style={{ width: 7, height: 7, borderRadius: '50%', background: opt.isLive ? '#10b981' : '#f59e0b', display: 'inline-block' }}></span>
+                          {opt.isLive ? `Live Schedule · Updated ${opt.lastUpdated || 'recently'}` : 'Estimated Schedule'}
+                        </span>
+                        <span>{opt.source}</span>
+                      </div>
+
+                      {/* Timing Box */}
+                      <div style={{ background: 'var(--bg-surface)', padding: '14px', borderRadius: 12, marginBottom: 14, border: '1px solid var(--border)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                          <div>
+                            <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-primary)' }}>{opt.departure}</div>
+                            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{opt.departureLocation}</div>
+                          </div>
+                          <div style={{ textAlign: 'center', padding: '0 8px' }}>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary)' }}>{opt.duration}</div>
+                            <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>➔</div>
+                          </div>
+                          <div style={{ textAlign: 'right' }}>
+                            <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-primary)' }}>{opt.arrival}</div>
+                            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{opt.arrivalLocation}</div>
+                          </div>
+                        </div>
+
+                        {opt.stops && (
+                          <div style={{ fontSize: 11, color: 'var(--text-secondary)', borderTop: '1px dashed var(--border)', paddingTop: 6, marginTop: 6 }}>
+                            <strong>Halts:</strong> {opt.stops}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Boarding Points (for Buses) */}
+                      {opt.boardingPoints && opt.boardingPoints.length > 0 && (
+                        <div style={{ marginBottom: 12, fontSize: 12 }}>
+                          <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
+                            <MapPin size={13} color="var(--primary)" /> Major Boarding Points ({from}):
+                          </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                            {opt.boardingPoints.slice(0, 4).map((bp, i) => (
+                              <span key={i} style={{ padding: '2px 8px', borderRadius: 6, background: 'var(--bg)', border: '1px solid var(--border)', fontSize: 11, color: 'var(--text-secondary)' }}>
+                                {bp}
+                              </span>
+                            ))}
+                            {opt.boardingPoints.length > 4 && (
+                              <span style={{ padding: '2px 6px', fontSize: 11, color: 'var(--text-muted)' }}>
+                                +{opt.boardingPoints.length - 4} more
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Dropping Points (for Buses) */}
+                      {opt.droppingPoints && opt.droppingPoints.length > 0 && (
+                        <div style={{ marginBottom: 12, fontSize: 12 }}>
+                          <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
+                            <MapPin size={13} color="#ef4444" /> Dropping Points ({destination}):
+                          </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                            {opt.droppingPoints.map((dp, i) => (
+                              <span key={i} style={{ padding: '2px 8px', borderRadius: 6, background: 'var(--bg)', border: '1px solid var(--border)', fontSize: 11, color: 'var(--text-secondary)' }}>
+                                {dp}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Amenities Chips */}
+                      {opt.amenities && opt.amenities.length > 0 && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 14 }}>
+                          {opt.amenities.map((am, i) => (
+                            <span key={i} style={{ padding: '3px 8px', borderRadius: 6, background: 'rgba(56, 189, 248, 0.08)', border: '1px solid rgba(56, 189, 248, 0.2)', fontSize: 11, color: 'var(--primary)', fontWeight: 600 }}>
+                              ✓ {am}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Pros & Considerations */}
+                      <div style={{ fontSize: 12, marginBottom: 14 }}>
+                        <div style={{ fontWeight: 700, color: '#16a34a', marginBottom: 2 }}>✓ Highlights:</div>
+                        {opt.pros.map((pro, i) => (
+                          <div key={i} style={{ color: 'var(--text-secondary)', paddingLeft: 8, marginBottom: 2 }}>• {pro}</div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Price & Select Button */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 14, borderTop: '1px solid var(--border)', marginTop: 8 }}>
+                      <div>
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Total for {travelers} Travelers:</div>
+                        <div style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 22, fontWeight: 800, color: 'var(--primary)' }}>
+                          ₹{opt.totalPrice.toLocaleString('en-IN')}
+                        </div>
+                        <div style={{ fontSize: 11, color: '#64748b' }}>₹{opt.pricePerPerson.toLocaleString('en-IN')} / person</div>
+                      </div>
+
+                      <button
+                        onClick={() => chooseTransport(opt)}
+                        className={`btn ${isSelected ? 'btn-secondary' : 'btn-primary'} btn-sm`}
+                        style={{ padding: '9px 20px', fontWeight: 700 }}
+                      >
+                        {isSelected ? '✓ Selected' : 'Select Option'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
           </div>
         </div>
       )}
@@ -468,7 +598,7 @@ export default function TripResearch({ defaultTab = 'overview' }) {
               Research the best neighborhoods based on distance to beaches, forts, nightlife, and budget ranges.
             </p>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
+            <div className="grid-responsive-4" style={{ gap: 14 }}>
               {researchData.hotelAreas.map(area => (
                 <div key={area.id} className="card" style={{ padding: 16, borderTop: '3px solid var(--primary)' }}>
                   <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 4 }}>{area.name}</div>
@@ -492,7 +622,7 @@ export default function TripResearch({ defaultTab = 'overview' }) {
             <h3 style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 18, fontWeight: 800, margin: '0 0 14px 0' }}>
               Recommended Hotel Stays ({durationDays - 1} Nights)
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 18 }}>
+            <div className="grid-responsive-2" style={{ gap: 18 }}>
               {researchData.hotelOptions.map(hotel => {
                 const isSelected = selectedHotel?.id === hotel.id;
 
@@ -579,7 +709,7 @@ export default function TripResearch({ defaultTab = 'overview' }) {
                 Best Places to Visit in {destination}
               </h2>
               <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
-                Beaches, forts, historic churches, vibrant markets and sunset cliffs. Toggle places into your personal itinerary.
+                Explore curated landmarks, heritage spots, scenic viewpoints, and cultural attractions in {destination}. Toggle places into your personal itinerary.
               </p>
             </div>
 
@@ -601,8 +731,8 @@ export default function TripResearch({ defaultTab = 'overview' }) {
               </div>
 
               {/* Category Filter Pills */}
-              <div style={{ display: 'flex', gap: 6 }}>
-                {['All', 'Beaches', 'Forts', 'Churches', 'Markets', 'Nightlife', 'Culture'].map(cat => (
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {['All', ...Array.from(new Set((researchData.attractions || []).map(a => a.category).filter(Boolean)))].map(cat => (
                   <button
                     key={cat}
                     onClick={() => setAttractionFilter(cat)}
@@ -624,7 +754,7 @@ export default function TripResearch({ defaultTab = 'overview' }) {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 18 }}>
+          <div className="grid-responsive-3" style={{ gap: 18 }}>
             {filteredAttractions.map(att => {
               const isIncluded = selectedAttractions.includes(att.id);
 
@@ -722,6 +852,7 @@ export default function TripResearch({ defaultTab = 'overview' }) {
                   {day.activities.map((act, idx) => (
                     <div
                       key={idx}
+                      className="itinerary-item-grid"
                       style={{
                         display: 'grid',
                         gridTemplateColumns: '100px 1fr 140px',
@@ -786,14 +917,14 @@ export default function TripResearch({ defaultTab = 'overview' }) {
           }}>
             <span style={{ fontSize: 24 }}>🛵</span>
             <div>
-              <div style={{ fontWeight: 800, fontSize: 15, color: '#065f46' }}>AI Local Transport Recommendation: Rent a Honda Activa Scooter</div>
+              <div style={{ fontWeight: 800, fontSize: 15, color: '#065f46' }}>AI Local Transit Recommendation: {selectedLocalTransport?.type || 'Local Commute Pass'}</div>
               <div style={{ fontSize: 13, color: '#047857' }}>
-                For a 2-day trip in Goa, renting a scooter costs ₹1,300 total (including fuel) vs ₹4,400 for tourist cabs. It saves you <strong>₹3,100</strong> and avoids congested beach traffic jams.
+                For a {durationDays}-day itinerary in {destination}, {selectedLocalTransport?.type || 'local transit'} offers optimal agility and saves up to <strong>40%</strong> compared to impromptu tourist taxis.
               </div>
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
+          <div className="grid-responsive-2" style={{ gap: 16 }}>
             {researchData.localTransportOptions.map(loc => {
               const isSelected = selectedLocalTransport?.id === loc.id;
 
@@ -887,7 +1018,7 @@ export default function TripResearch({ defaultTab = 'overview' }) {
 
           {/* Meals Breakdown for Selected Tier */}
           {researchData.foodPlanner[selectedFoodTier] && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
+            <div className="grid-responsive-4" style={{ gap: 16 }}>
               {[
                 { meal: 'Breakfast', data: researchData.foodPlanner[selectedFoodTier].breakfast, icon: '☕' },
                 { meal: 'Lunch', data: researchData.foodPlanner[selectedFoodTier].lunch, icon: '🍛' },
@@ -937,12 +1068,21 @@ export default function TripResearch({ defaultTab = 'overview' }) {
               Shopping & Local Markets Guide
             </h2>
             <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
-              Curated markets for Goan Cashews, spices, bohemian beachwear, and handmade crafts.
+              Curated markets for authentic regional specialties, handicrafts, textiles, and souvenirs in {destination}.
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
-            {researchData.shoppingAreas.map(shop => (
+          <div className="grid-responsive-3" style={{ gap: 16 }}>
+            {(researchData.shoppingAreas || [
+              {
+                name: `${destination} Central Bazaar & Handicrafts`,
+                location: `${destination} Main Market Area`,
+                whatToBuy: `Traditional handlooms, regional spices, authentic sweets & craft souvenirs of ${destination}`,
+                typicalSpend: '₹600 – ₹2,000',
+                bestTime: '17:00 – 21:00 PM',
+                bargainTip: 'Friendly bargaining is common in open city bazaars.'
+              }
+            ]).map(shop => (
               <div key={shop.name} className="card" style={{ padding: 20 }}>
                 <h4 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 4px 0' }}>{shop.name}</h4>
                 <div style={{ fontSize: 12, color: 'var(--primary)', fontWeight: 600, marginBottom: 8 }}>📍 {shop.location}</div>
@@ -963,6 +1103,15 @@ export default function TripResearch({ defaultTab = 'overview' }) {
           </div>
         </div>
       )}
+
+      <style>{`
+        @media (max-width: 768px) {
+          .itinerary-item-grid {
+            grid-template-columns: 1fr !important;
+            gap: 8px !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }

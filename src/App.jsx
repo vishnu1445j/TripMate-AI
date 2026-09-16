@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import Sidebar from './components/Sidebar';
 import Navbar from './components/Navbar';
+import MobileBottomNav from './components/MobileBottomNav';
 import Toast from './components/Toast';
 
 // Pages
@@ -24,18 +25,18 @@ import AttractionsView from './pages/AttractionsView';
 import ItineraryView from './pages/ItineraryView';
 import BudgetView from './pages/BudgetView';
 
-// Dashboard layout - uses sidebar
+// Dashboard layout - uses sidebar on desktop, drawer + bottom nav on mobile
 function DashboardLayout({ children }) {
-  const { sidebarOpen } = useApp();
   return (
     <div className="app-layout">
       <Sidebar />
-      <div className="main-content" style={{ marginLeft: 'var(--sidebar-width)', transition: 'margin 0.3s ease' }}>
+      <div className="main-content">
         <Navbar isDashboard />
         <main style={{ minHeight: '100vh' }}>
           {children}
         </main>
       </div>
+      <MobileBottomNav />
     </div>
   );
 }

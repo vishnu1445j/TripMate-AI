@@ -68,7 +68,7 @@ export default function Destinations() {
           <div style={{ fontWeight: 600, fontSize: 16 }}>No destinations found</div>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 20 }}>
           {filtered.map(dest => (
             <div
               key={dest.id}
@@ -163,7 +163,7 @@ export default function Destinations() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 20 }}>
+            <div className="grid-responsive-3" style={{ marginBottom: 20 }}>
               {[
                 { label: 'Estimated Budget', value: `₹${selected.estimatedCost.toLocaleString('en-IN')}` },
                 { label: 'Duration', value: selected.duration },

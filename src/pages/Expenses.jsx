@@ -109,25 +109,25 @@ export default function Expenses() {
       </div>
 
       {/* Filters */}
-      <div className="card" style={{ marginBottom: 20, padding: '16px 20px' }}>
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="card" style={{ marginBottom: 20, padding: '16px 18px' }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           {/* Search */}
-          <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
+          <div style={{ position: 'relative', flex: '2 1 200px', minWidth: 180 }}>
             <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
             <input className="form-input" style={{ paddingLeft: 36 }} placeholder="Search expenses..." value={search} onChange={e => setSearch(e.target.value)} />
           </div>
 
           {/* Category filter */}
-          <select className="form-input form-select" style={{ width: 160 }} value={filterCat} onChange={e => setFilterCat(e.target.value)}>
+          <select className="form-input form-select" style={{ flex: '1 1 140px', minWidth: 130 }} value={filterCat} onChange={e => setFilterCat(e.target.value)}>
             <option value="All">All Categories</option>
             {CATEGORIES.map(c => <option key={c}>{c}</option>)}
           </select>
 
           {/* Date filter */}
-          <input type="date" className="form-input" style={{ width: 160 }} value={filterDate} onChange={e => setFilterDate(e.target.value)} />
+          <input type="date" className="form-input" style={{ flex: '1 1 140px', minWidth: 130 }} value={filterDate} onChange={e => setFilterDate(e.target.value)} />
 
           {/* Sort */}
-          <select className="form-input form-select" style={{ width: 160 }} value={sortBy} onChange={e => setSortBy(e.target.value)}>
+          <select className="form-input form-select" style={{ flex: '1 1 140px', minWidth: 130 }} value={sortBy} onChange={e => setSortBy(e.target.value)}>
             <option value="date-desc">Date (Newest)</option>
             <option value="date-asc">Date (Oldest)</option>
             <option value="amount-desc">Amount (High–Low)</option>
@@ -151,7 +151,7 @@ export default function Expenses() {
             <div style={{ fontSize: 13 }}>Add your first expense or adjust filters.</div>
           </div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
+          <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
             <table className="expense-table">
               <thead>
                 <tr>
@@ -225,7 +225,7 @@ export default function Expenses() {
         }
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="grid-responsive-2" style={{ gap: 12 }}>
             <div className="form-group">
               <label className="form-label">Amount (₹) *</label>
               <input type="number" className="form-input" placeholder="0.00" value={form.amount} onChange={e => setForm(p => ({ ...p, amount: e.target.value }))} />
@@ -243,7 +243,7 @@ export default function Expenses() {
             <input className="form-input" placeholder="What did you spend on?" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} />
             {errors.description && <div className="form-error">{errors.description}</div>}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="grid-responsive-2" style={{ gap: 12 }}>
             <div className="form-group">
               <label className="form-label">Date *</label>
               <input type="date" className="form-input" value={form.date} onChange={e => setForm(p => ({ ...p, date: e.target.value }))} />

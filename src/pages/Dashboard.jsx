@@ -99,24 +99,26 @@ export default function Dashboard() {
                     ● Active Trip
                   </span>
                 </div>
-                <div style={{ position: 'absolute', bottom: 16, left: 16, color: 'white' }}>
-                  <div style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 22, fontWeight: 700 }}>{activeTrip.destination}</div>
+                <div style={{ position: 'absolute', bottom: 16, left: 16, right: 16, color: 'white' }}>
+                  <div style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 22, fontWeight: 700 }}>
+                    {activeTrip.from ? `${activeTrip.from} ➔ ${activeTrip.destination}` : activeTrip.destination}
+                  </div>
                   <div style={{ fontSize: 13, opacity: 0.85, display: 'flex', gap: 12, marginTop: 2 }}>
                     <span>📅 {activeTrip.startDate} – {activeTrip.endDate}</span>
                     <span>👥 {activeTrip.travelers} travelers</span>
                   </div>
                 </div>
               </div>
-              <div style={{ padding: '20px 24px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 20 }}>
+              <div style={{ padding: '20px 20px' }}>
+                <div className="active-trip-stats-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 20 }}>
                   {[
                     { label: 'Budget', value: `₹${(activeTrip.budget || 0).toLocaleString('en-IN')}`, color: 'var(--text-primary)' },
                     { label: 'Spent', value: `₹${spent.toLocaleString('en-IN')}`, color: 'var(--warning)' },
                     { label: 'Remaining', value: `₹${remaining.toLocaleString('en-IN')}`, color: remaining >= 0 ? 'var(--success)' : 'var(--danger)' },
                   ].map(m => (
-                    <div key={m.label} style={{ textAlign: 'center', padding: 12, background: 'var(--bg)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>{m.label}</div>
-                      <div style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 18, fontWeight: 700, color: m.color }}>{m.value}</div>
+                    <div key={m.label} style={{ textAlign: 'center', padding: '10px 8px', background: 'var(--bg)', borderRadius: 'var(--radius-md)' }}>
+                      <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>{m.label}</div>
+                      <div style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 16, fontWeight: 700, color: m.color }}>{m.value}</div>
                     </div>
                   ))}
                 </div>
@@ -128,11 +130,11 @@ export default function Dashboard() {
                     <div className={`progress-fill ${spentPct > 90 ? 'danger' : spentPct > 70 ? 'warning' : ''}`} style={{ width: `${spentPct}%` }} />
                   </div>
                 </div>
-                <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-                  <Link to="/expenses" className="btn btn-primary" style={{ flex: 1, textDecoration: 'none', justifyContent: 'center' }}>
+                <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
+                  <Link to="/expenses" className="btn btn-primary" style={{ flex: 1, minWidth: 130, textDecoration: 'none', justifyContent: 'center' }}>
                     <Receipt size={15} /> Add Expense
                   </Link>
-                  <Link to="/compare" className="btn btn-secondary" style={{ flex: 1, textDecoration: 'none', justifyContent: 'center' }}>
+                  <Link to="/compare" className="btn btn-secondary" style={{ flex: 1, minWidth: 130, textDecoration: 'none', justifyContent: 'center' }}>
                     View Analysis
                   </Link>
                 </div>

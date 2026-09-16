@@ -38,12 +38,12 @@ export default function Reports() {
 
   return (
     <div className="page-content" style={{ paddingTop: 'calc(var(--header-height) + 24px)', maxWidth: 1200 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 28 }}>
+      <div className="page-header-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 28, flexWrap: 'wrap', gap: 16 }}>
         <div>
           <h1 style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 26, fontWeight: 700, marginBottom: 4 }}>Travel Reports 📊</h1>
           <p style={{ color: 'var(--text-muted)' }}>Analytics and insights across all your trips</p>
         </div>
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div className="page-header-actions" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <button className="btn btn-secondary" onClick={() => window.print()}>
             <FileText size={15} /> Export PDF
           </button>
@@ -94,7 +94,7 @@ export default function Reports() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 24, marginBottom: 24 }}>
+      <div className="reports-charts-grid" style={{ marginBottom: 24 }}>
         {/* Monthly Trend */}
         <div className="card">
           <h3 style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 16, fontWeight: 700, marginBottom: 20 }}>Monthly Spending Trend</h3>

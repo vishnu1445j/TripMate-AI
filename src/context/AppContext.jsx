@@ -3,7 +3,7 @@
 // ============================================
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { generateTripResearch, calculateFullBudget, DEFAULT_SEARCH_PARAMS } from '../services/travelResearchEngine';
+import { generateTripResearch, calculateFullBudget, DEFAULT_SEARCH_PARAMS, cleanCityName } from '../services/travelResearchEngine';
 import {
   registerWithEmail,
   loginWithEmail,
@@ -20,6 +20,13 @@ import {
   cloudFetchResearch,
   isLiveFirebaseConfig
 } from '../services/firebase';
+import {
+  authAPI,
+  tripsAPI,
+  expensesAPI,
+  researchAPI,
+  checkBackendHealth
+} from '../services/api';
 
 const AppContext = createContext(null);
 
@@ -29,7 +36,7 @@ export const useApp = () => {
   return ctx;
 };
 
-// ---- Sample Data ----
+// ---- Initial Sample Data ----
 const SAMPLE_USER = {
   id: 'u1',
   name: 'Arjun Sharma',
@@ -43,98 +50,72 @@ const SAMPLE_USER = {
 const SAMPLE_TRIPS = [
   {
     id: 't1',
-    destination: 'Goa',
-    state: 'Goa, India',
-    startDate: '2024-08-12',
-    endDate: '2024-08-16',
+    from: 'Mumbai',
+    destination: 'Bhavnagar',
+    state: 'Gujarat, India',
+    startDate: '2026-09-20',
+    endDate: '2026-09-22',
     travelers: 2,
-    budget: 25000,
-    estimatedCost: 25000,
-    actualCost: 22800,
+    budget: 20000,
+    estimatedCost: 18500,
+    actualCost: 16800,
     travelStyle: 'Standard',
     status: 'completed',
-    image: 'https://images.unsplash.com/photo-1614082242765-7c98ca0f3df3?w=600&q=80',
+    image: 'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?w=600&q=80',
     categories: {
-      transportation: { estimated: 6000, actual: 5500 },
-      accommodation: { estimated: 8000, actual: 7200 },
-      food: { estimated: 5000, actual: 5800 },
-      activities: { estimated: 3000, actual: 2800 },
-      shopping: { estimated: 2000, actual: 1200 },
-      miscellaneous: { estimated: 1000, actual: 300 },
+      transportation: { estimated: 5500, actual: 5200 },
+      accommodation: { estimated: 6000, actual: 5600 },
+      food: { estimated: 4000, actual: 3800 },
+      activities: { estimated: 1500, actual: 1200 },
+      shopping: { estimated: 1500, actual: 1000 },
+      miscellaneous: { estimated: 500, actual: 200 },
     }
   },
   {
     id: 't2',
-    destination: 'Manali',
-    state: 'Himachal Pradesh, India',
-    startDate: '2024-06-10',
-    endDate: '2024-06-15',
-    travelers: 4,
-    budget: 40000,
-    estimatedCost: 40000,
-    actualCost: 38200,
-    travelStyle: 'Budget',
-    status: 'completed',
-    image: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=600&q=80',
-    categories: {
-      transportation: { estimated: 12000, actual: 11500 },
-      accommodation: { estimated: 12000, actual: 11200 },
-      food: { estimated: 8000, actual: 8500 },
-      activities: { estimated: 5000, actual: 4800 },
-      shopping: { estimated: 2000, actual: 1800 },
-      miscellaneous: { estimated: 1000, actual: 400 },
-    }
-  },
-  {
-    id: 't3',
-    destination: 'Goa',
-    state: 'Goa, India',
-    startDate: '2024-12-20',
-    endDate: '2024-12-25',
+    from: 'Bhavnagar',
+    destination: 'Mumbai',
+    state: 'Maharashtra, India',
+    startDate: '2026-10-15',
+    endDate: '2026-10-18',
     travelers: 2,
-    budget: 30000,
-    estimatedCost: 28000,
-    actualCost: 16400,
+    budget: 25000,
+    estimatedCost: 24000,
+    actualCost: 12000,
     travelStyle: 'Standard',
     status: 'active',
-    image: 'https://images.unsplash.com/photo-1614082242765-7c98ca0f3df3?w=600&q=80',
+    image: 'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?w=600&q=80',
     categories: {
-      transportation: { estimated: 6000, actual: 5500 },
+      transportation: { estimated: 6000, actual: 4800 },
       accommodation: { estimated: 9000, actual: 7200 },
-      food: { estimated: 6000, actual: 0 },
-      activities: { estimated: 4000, actual: 2800 },
-      shopping: { estimated: 2000, actual: 900 },
+      food: { estimated: 5000, actual: 0 },
+      activities: { estimated: 2500, actual: 0 },
+      shopping: { estimated: 1500, actual: 0 },
       miscellaneous: { estimated: 1000, actual: 0 },
     }
   },
 ];
 
 const SAMPLE_EXPENSES = [
-  { id: 'e1', tripId: 't3', category: 'Transportation', amount: 3500, description: 'Flight tickets (2 persons)', date: '2024-12-20', paymentMethod: 'Card' },
-  { id: 'e2', tripId: 't3', category: 'Transportation', amount: 2000, description: 'Cab from airport', date: '2024-12-20', paymentMethod: 'UPI' },
-  { id: 'e3', tripId: 't3', category: 'Accommodation', amount: 4800, description: 'Hotel Night 1 & 2', date: '2024-12-20', paymentMethod: 'Card' },
-  { id: 'e4', tripId: 't3', category: 'Accommodation', amount: 2400, description: 'Hotel Night 3', date: '2024-12-22', paymentMethod: 'Card' },
-  { id: 'e5', tripId: 't3', category: 'Activities', amount: 1500, description: 'Water sports - Baga Beach', date: '2024-12-21', paymentMethod: 'Cash' },
-  { id: 'e6', tripId: 't3', category: 'Activities', amount: 1300, description: 'Dudhsagar Falls tour', date: '2024-12-22', paymentMethod: 'Cash' },
-  { id: 'e7', tripId: 't3', category: 'Shopping', amount: 900, description: 'Souvenirs & local items', date: '2024-12-23', paymentMethod: 'Cash' },
+  { id: 'e1', tripId: 't2', category: 'Transportation', amount: 2300, description: 'Train Superfast 12972 BVC-BDTS 3AC', date: '2026-10-15', paymentMethod: 'UPI' },
+  { id: 'e2', tripId: 't2', category: 'Accommodation', amount: 7200, description: 'Residency Hotel South Mumbai (2 nights)', date: '2026-10-16', paymentMethod: 'Card' },
+  { id: 'e3', tripId: 't2', category: 'Transportation', amount: 2500, description: 'Local AC Cab Booking', date: '2026-10-16', paymentMethod: 'UPI' },
 ];
 
 const DESTINATIONS = [
-  { id: 'd1', name: 'Goa', country: 'India', estimatedCost: 15000, duration: '4 Days', category: 'Beach', rating: 4.8, description: 'Sun-kissed beaches, vibrant nightlife, and Portuguese heritage make Goa one of India\'s most beloved destinations.', bestTime: 'Nov – Mar', dailyCost: 3500, activities: ['Beach hopping', 'Water sports', 'Old Goa churches', 'Nightlife', 'Seafood tours'], tips: ['Book hotels well in advance for Dec–Jan', 'Rent a scooter for local travel', 'Visit North Goa for beaches, South Goa for peace'], image: 'https://images.unsplash.com/photo-1614082242765-7c98ca0f3df3?w=600&q=80' },
-  { id: 'd2', name: 'Manali', country: 'India', estimatedCost: 12000, duration: '5 Days', category: 'Adventure', rating: 4.7, description: 'Nestled in the Himalayas, Manali offers breathtaking mountain scenery, adventure sports, and serene valleys.', bestTime: 'Mar – Jun, Oct – Nov', dailyCost: 2400, activities: ['Rohtang Pass', 'Solang Valley', 'River rafting', 'Paragliding', 'Hadimba Temple'], tips: ['Carry warm clothing even in summer', 'Book permits for Rohtang in advance', 'Try local Himachali cuisine'], image: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=600&q=80' },
-  { id: 'd3', name: 'Jaipur', country: 'India', estimatedCost: 14000, duration: '4 Days', category: 'Cultural', rating: 4.6, description: 'The Pink City of India is a royal experience with majestic forts, colorful bazaars, and Rajasthani culture.', bestTime: 'Oct – Mar', dailyCost: 3200, activities: ['Amber Fort', 'City Palace', 'Hawa Mahal', 'Camel Safari', 'Local markets'], tips: ['Hire an auto-rickshaw for city sightseeing', 'Bargain at local markets', 'Try dal baati churma'], image: 'https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?w=600&q=80' },
-  { id: 'd4', name: 'Rishikesh', country: 'India', estimatedCost: 10000, duration: '3 Days', category: 'Spiritual', rating: 4.5, description: 'The yoga capital of the world, Rishikesh is where spirituality meets adventure on the banks of the Ganges.', bestTime: 'Sep – Nov, Feb – May', dailyCost: 3000, activities: ['Rafting', 'Bungee jumping', 'Yoga & meditation', 'Ram Jhula & Laxman Jhula', 'Ganga Aarti'], tips: ['Alcohol is prohibited in Rishikesh', 'Book rafting tours in advance', 'Stay in ashrams for authentic experience'], image: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&q=80' },
-  { id: 'd5', name: 'Kerala', country: 'India', estimatedCost: 20000, duration: '6 Days', category: 'Nature', rating: 4.9, description: 'God\'s Own Country — lush backwaters, pristine beaches, and rich spice gardens make Kerala a tropical paradise.', bestTime: 'Sep – Mar', dailyCost: 3200, activities: ['Backwater houseboat', 'Munnar tea gardens', 'Elephant sanctuary', 'Ayurvedic spa', 'Alleppey beaches'], tips: ['Book houseboats at least 2 weeks ahead', 'Try Kerala sadya on a banana leaf', 'Avoid monsoon season for outdoors'], image: 'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?w=600&q=80' },
-  { id: 'd6', name: 'Singapore', country: 'Singapore', estimatedCost: 50000, duration: '5 Days', category: 'International', rating: 4.8, description: 'A futuristic city-state blending East and West — world-class food, iconic Marina Bay, and Gardens by the Bay.', bestTime: 'Feb – Apr', dailyCost: 9000, activities: ['Marina Bay Sands', 'Gardens by the Bay', 'Sentosa Island', 'Universal Studios', 'Hawker food tour'], tips: ['Apply for visa well in advance', 'MRT is the best way to travel', 'Buy Singapore Tourist Pass for transport'], image: 'https://images.unsplash.com/photo-1525625293386-3f8f99389edd?w=600&q=80' },
+  { id: 'd1', name: 'Bhavnagar', country: 'India', estimatedCost: 16000, duration: '3 Days', category: 'Heritage', rating: 4.8, description: 'Hilltop marble temples, royal palace heritage, Victoria Park bird sanctuary, and authentic Kathiyawadi cuisine.', bestTime: 'Oct – Mar', dailyCost: 2800, activities: ['Takhteshwar Temple', 'Victoria Park', 'Gaurishankar Lake', 'Nilambag Palace', 'Barton Library'], tips: ['Try authentic Bhavnagari Gathiya at Jani', 'Visit Takhteshwar Temple during sunset', 'Take the Ro-Pax ferry to connect from Surat'], image: 'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?w=600&q=80' },
+  { id: 'd2', name: 'Mumbai', country: 'India', estimatedCost: 22000, duration: '4 Days', category: 'Metropolis', rating: 4.9, description: 'The City of Dreams — Victorian Gothic heritage, Queen\'s Necklace Marine Drive, buzzing art districts, and iconic street food.', bestTime: 'Nov – Feb', dailyCost: 4200, activities: ['Gateway of India', 'Marine Drive Sunset', 'CSMT UNESCO Station', 'Colaba Causeway', 'Bandra Promenades'], tips: ['Use local trains outside peak hours', 'Catch the sunset at Marine Drive', 'Try authentic Vada Pav and coastal seafood'], image: 'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?w=600&q=80' },
+  { id: 'd3', name: 'Goa', country: 'India', estimatedCost: 18000, duration: '4 Days', category: 'Beach', rating: 4.8, description: 'Sun-kissed beaches, vibrant coastal shacks, Latin quarter villas, and Portuguese heritage.', bestTime: 'Nov – Mar', dailyCost: 3500, activities: ['Beach hopping', 'Water sports', 'Old Goa churches', 'Chapora Fort', 'Seafood dining'], tips: ['Rent a scooter for local transit', 'Visit North Goa for energy, South Goa for peace'], image: 'https://images.unsplash.com/photo-1614082242765-7c98ca0f3df3?w=600&q=80' },
+  { id: 'd4', name: 'Jaipur', country: 'India', estimatedCost: 15000, duration: '4 Days', category: 'Cultural', rating: 4.7, description: 'The Pink City — majestic Amer Fort, Hawa Mahal, colorful bazaars, and royal Rajasthani dining.', bestTime: 'Oct – Mar', dailyCost: 3200, activities: ['Amer Fort', 'City Palace', 'Hawa Mahal', 'Nahargarh Sunset', 'Johari Bazaar'], tips: ['Bargain at local bazaars', 'Try Dal Baati Churma and Pyaaz Kachori'], image: 'https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?w=600&q=80' },
 ];
 
 const MONTHLY_SPENDING = [
-  { month: 'Jul', amount: 5200 },
-  { month: 'Aug', amount: 22800 },
-  { month: 'Sep', amount: 1200 },
-  { month: 'Oct', amount: 3800 },
-  { month: 'Nov', amount: 8900 },
-  { month: 'Dec', amount: 16400 },
+  { month: 'Apr', amount: 5200 },
+  { month: 'May', amount: 16800 },
+  { month: 'Jun', amount: 4200 },
+  { month: 'Jul', amount: 8900 },
+  { month: 'Aug', amount: 14500 },
+  { month: 'Sep', amount: 18500 },
 ];
 
 // ---- Provider ----
@@ -151,8 +132,60 @@ export function AppProvider({ children }) {
   });
   const [toasts, setToasts] = useState([]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [backendStatus, setBackendStatus] = useState({ online: false, database: 'disconnected' });
 
-  // Sync theme with DOM on mount and changes
+  // Probe Node.js + MongoDB Backend health on mount & load initial data
+  useEffect(() => {
+    checkBackendHealth().then(async status => {
+      setBackendStatus(status);
+      if (status.online) {
+        console.log('[TripMate AI] Node.js Express + MongoDB Backend is online! 🍃', status);
+
+        const token = localStorage.getItem('tripmate_jwt_token');
+        if (token) {
+          try {
+            const me = await authAPI.getMe();
+            if (me && me.user) {
+              setUser(prev => ({ ...prev, ...me.user }));
+              setIsLoggedIn(true);
+
+              // Load trips and expenses directly from MongoDB!
+              const [dbTrips, dbExpenses, latestResearch] = await Promise.all([
+                tripsAPI.getTrips().catch(() => null),
+                expensesAPI.getExpenses().catch(() => null),
+                researchAPI.getLatestPlan().catch(() => null)
+              ]);
+
+              if (dbTrips && dbTrips.trips && dbTrips.trips.length > 0) {
+                setTrips(dbTrips.trips);
+              }
+              if (dbExpenses && dbExpenses.expenses && dbExpenses.expenses.length > 0) {
+                setExpenses(dbExpenses.expenses);
+              }
+              if (latestResearch && latestResearch.plan && latestResearch.plan.researchData) {
+                const lp = latestResearch.plan;
+                setResearchParams({
+                  from: lp.from,
+                  destination: lp.destination,
+                  startDate: lp.startDate,
+                  endDate: lp.endDate,
+                  travelers: lp.travelers,
+                  budget: lp.budget,
+                  style: lp.travelStyle,
+                  interests: lp.interests
+                });
+                setResearchData(lp.researchData);
+              }
+            }
+          } catch (e) {
+            console.warn('[TripMate Auth Note] Stored token expired or invalid:', e.message);
+          }
+        }
+      }
+    });
+  }, []);
+
+  // Sync theme with DOM
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     if (theme === 'dark') {
@@ -163,69 +196,37 @@ export function AppProvider({ children }) {
     localStorage.setItem('tripmate_theme', theme);
   }, [theme]);
 
-  // Load Cloud/Local persistent data on mount and auth changes
-  useEffect(() => {
-    const unsubscribe = subscribeToAuth(async (authUser) => {
-      if (authUser) {
-        setUser(prev => ({ ...prev, ...authUser }));
-        setIsLoggedIn(true);
-        const uid = authUser.uid || authUser.id;
-        try {
-          setIsCloudSyncing(true);
-          const [loadedTrips, loadedExpenses, loadedResearch] = await Promise.all([
-            cloudFetchTrips(uid, SAMPLE_TRIPS),
-            cloudFetchExpenses(uid, SAMPLE_EXPENSES),
-            cloudFetchResearch(uid, null)
-          ]);
-          if (loadedTrips && loadedTrips.length > 0) setTrips(loadedTrips);
-          if (loadedExpenses && loadedExpenses.length > 0) setExpenses(loadedExpenses);
-          if (loadedResearch && loadedResearch.defaults) {
-            setResearchData(loadedResearch);
-            setSelectedTransport(loadedResearch.defaults.transport);
-            setSelectedHotel(loadedResearch.defaults.hotel);
-            setSelectedLocalTransport(loadedResearch.defaults.localTransport);
-          }
-        } catch (e) {
-          console.warn('Initial cloud sync note:', e);
-        } finally {
-          setIsCloudSyncing(false);
-        }
-      } else {
-        setIsLoggedIn(false);
-      }
-    });
-
-    return () => {
-      if (typeof unsubscribe === 'function') unsubscribe();
-    };
-  }, []);
-
-  // Theme toggle
-  const toggleTheme = useCallback(() => {
-    setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
-  }, []);
-
-  // Toast
+  // Toast System
   const showToast = useCallback((message, type = 'info') => {
-    const id = Date.now();
+    const id = Date.now() + Math.random();
     setToasts(prev => [...prev, { id, message, type }]);
     setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== id));
-    }, 4000);
+    }, 4200);
   }, []);
 
   const removeToast = useCallback((id) => {
     setToasts(prev => prev.filter(t => t.id !== id));
   }, []);
 
-  // Expense CRUD with Cloud Persistence
+  const toggleTheme = useCallback(() => {
+    setTheme(prev => prev === 'dark' ? 'light' : 'dark');
+  }, []);
+
+  // Expense CRUD with Cloud & MongoDB Persistence
   const addExpense = useCallback((expense) => {
-    const newExpense = { ...expense, id: `e${Date.now()}` };
-    setExpenses(prev => [newExpense, ...prev]);
+    const newExp = {
+      ...expense,
+      id: expense.id || `e${Date.now()}`,
+      date: expense.date || new Date().toISOString().split('T')[0]
+    };
+    setExpenses(prev => [newExp, ...prev]);
+
     const uid = user?.uid || user?.id;
-    cloudSaveExpense(uid, newExpense);
-    showToast('Expense saved & synced!', 'success');
-  }, [user, showToast]);
+    cloudSaveExpense(uid, newExp);
+    expensesAPI.createExpense(newExp).catch(() => {});
+    return newExp;
+  }, [user]);
 
   const updateExpense = useCallback((id, data) => {
     setExpenses(prev => {
@@ -244,18 +245,27 @@ export function AppProvider({ children }) {
     setExpenses(prev => prev.filter(e => e.id !== id));
     const uid = user?.uid || user?.id;
     cloudDeleteExpense(uid, id);
+    expensesAPI.deleteExpense(id).catch(() => {});
     showToast('Expense deleted.', 'warning');
   }, [user, showToast]);
 
-  // Trip CRUD with Cloud Persistence
+  // Trip CRUD with Cloud & MongoDB Persistence
   const addTrip = useCallback((trip) => {
-    const newTrip = { ...trip, id: `t${Date.now()}`, status: trip.status || 'upcoming' };
+    const newTrip = {
+      ...trip,
+      id: trip.id || `t${Date.now()}`,
+      status: trip.status || 'upcoming',
+      from: cleanCityName(trip.from || trip.origin || 'Mumbai'),
+      destination: cleanCityName(trip.destination || 'Bhavnagar'),
+      origin: cleanCityName(trip.from || trip.origin || 'Mumbai')
+    };
     setTrips(prev => [newTrip, ...prev]);
+
     const uid = user?.uid || user?.id;
     cloudSaveTrip(uid, newTrip);
-    showToast('Trip saved & synced to cloud!', 'success');
+    tripsAPI.createTrip(newTrip).catch(() => {});
     return newTrip;
-  }, [user, showToast]);
+  }, [user]);
 
   const updateTrip = useCallback((id, data) => {
     setTrips(prev => {
@@ -264,6 +274,7 @@ export function AppProvider({ children }) {
       if (target) {
         const uid = user?.uid || user?.id;
         cloudSaveTrip(uid, target);
+        tripsAPI.updateTrip(id, target).catch(() => {});
       }
       return updated;
     });
@@ -274,11 +285,25 @@ export function AppProvider({ children }) {
     setTrips(prev => prev.filter(t => t.id !== id));
     const uid = user?.uid || user?.id;
     cloudDeleteTrip(uid, id);
+    tripsAPI.deleteTrip(id).catch(() => {});
     showToast('Trip deleted.', 'warning');
   }, [user, showToast]);
 
-  // Auth Methods (Firebase + Local Fallback)
+  // Auth Methods (Prioritizes MongoDB with resilient local sync)
   const register = useCallback(async ({ name, email, password }) => {
+    try {
+      const res = await authAPI.register({ name, email, password });
+      if (res && res.user) {
+        setUser(prev => ({ ...prev, ...res.user }));
+        setIsLoggedIn(true);
+        showToast(`Account created! Welcome, ${res.user.name || 'Traveler'}! 🚀`, 'success');
+        registerWithEmail(name, email, password).catch(() => {});
+        return { success: true };
+      }
+    } catch (err) {
+      console.warn('MongoDB register fallback:', err.message);
+    }
+
     const result = await registerWithEmail(name, email, password);
     if (result.error) {
       showToast(result.error, 'error');
@@ -293,6 +318,30 @@ export function AppProvider({ children }) {
   const login = useCallback(async (credentials) => {
     const { email, password, name } = credentials;
     if (password) {
+      try {
+        const res = await authAPI.login({ email, password });
+        if (res && res.user) {
+          setUser(prev => ({ ...prev, ...res.user }));
+          setIsLoggedIn(true);
+          showToast(`Welcome back, ${res.user.name || 'Traveler'}! 👋`, 'success');
+
+          // Load user's live trips & expenses from MongoDB
+          try {
+            const [dbTrips, dbExpenses] = await Promise.all([
+              tripsAPI.getTrips().catch(() => null),
+              expensesAPI.getExpenses().catch(() => null)
+            ]);
+            if (dbTrips?.trips?.length > 0) setTrips(dbTrips.trips);
+            if (dbExpenses?.expenses?.length > 0) setExpenses(dbExpenses.expenses);
+          } catch (e) {
+            console.warn('Data fetch note:', e);
+          }
+          return { success: true };
+        }
+      } catch (err) {
+        console.warn('MongoDB login fallback:', err.message);
+      }
+
       const result = await loginWithEmail(email, password);
       if (result.error) {
         showToast(result.error, 'error');
@@ -303,6 +352,7 @@ export function AppProvider({ children }) {
       showToast(`Welcome back, ${result.user.name || 'Traveler'}! 👋`, 'success');
       return { success: true };
     }
+
     setUser(prev => ({ ...prev, email: email || prev.email, name: name || prev.name }));
     setIsLoggedIn(true);
     showToast(`Welcome back, ${name || 'Traveler'}! 👋`, 'success');
@@ -323,10 +373,12 @@ export function AppProvider({ children }) {
 
   const updateUser = useCallback((data) => {
     setUser(prev => ({ ...prev, ...data }));
+    authAPI.updateProfile(data).catch(() => {});
     showToast('Profile updated!', 'success');
   }, [showToast]);
 
   const logout = useCallback(async () => {
+    authAPI.logout();
     await logoutUser();
     setIsLoggedIn(false);
     showToast('Logged out successfully.', 'info');
@@ -335,12 +387,12 @@ export function AppProvider({ children }) {
   // ---- AI Travel Research & Customer Choices State ----
   const [researchParams, setResearchParams] = useState(DEFAULT_SEARCH_PARAMS);
   const [researchData, setResearchData] = useState(() => generateTripResearch(DEFAULT_SEARCH_PARAMS));
-  
+
   const [selectedTransport, setSelectedTransport] = useState(() => researchData.defaults.transport);
   const [selectedHotel, setSelectedHotel] = useState(() => researchData.defaults.hotel);
   const [selectedLocalTransport, setSelectedLocalTransport] = useState(() => researchData.defaults.localTransport);
   const [selectedFoodTier, setSelectedFoodTier] = useState(() => researchData.defaults.style);
-  const [selectedAttractions, setSelectedAttractions] = useState(() => 
+  const [selectedAttractions, setSelectedAttractions] = useState(() =>
     researchData.attractions.filter(a => a.aiRecommended).map(a => a.id)
   );
   const [customItinerary, setCustomItinerary] = useState(() => researchData.itineraryDays);
@@ -350,27 +402,38 @@ export function AppProvider({ children }) {
     if (!researchData) return null;
     const foodPlan = researchData.foodPlanner[selectedFoodTier] || researchData.foodPlanner.Standard;
     const selectedAtts = researchData.attractions.filter(a => selectedAttractions.includes(a.id));
-    const activitiesCost = selectedAtts.reduce((sum, a) => sum + (Number(a.entryFee) || 0) * (Number(researchParams.travelers) || 2), 0) + (selectedFoodTier === 'Budget' ? 800 : selectedFoodTier === 'Premium' ? 3000 : 1800);
-    const shoppingBudget = selectedFoodTier === 'Budget' ? 1200 : selectedFoodTier === 'Premium' ? 4000 : 2200;
+    const activitiesCost = selectedAtts.reduce((sum, a) => sum + (Number(a.entryFee) || 0) * (Number(researchParams.travelers) || 2), 0) + (selectedFoodTier === 'Budget' ? 500 : selectedFoodTier === 'Premium' ? 2500 : 1200);
+    const shoppingBudget = selectedFoodTier === 'Budget' ? 800 : selectedFoodTier === 'Premium' ? 3500 : 1800;
 
     return calculateFullBudget({
       transport: selectedTransport,
       hotel: selectedHotel,
       localTransport: selectedLocalTransport,
-      foodTotal: foodPlan.totalTripCost,
+      foodTotal: foodPlan.dailyPerPerson * (Number(researchParams.durationDays) || 2) * (Number(researchParams.travelers) || 2),
       activitiesCost,
       shoppingCost: shoppingBudget,
       travelers: Number(researchParams.travelers) || 2,
       days: Number(researchParams.durationDays) || 2,
       nights: Math.max(1, (Number(researchParams.durationDays) || 2) - 1),
-      targetBudget: Number(researchParams.budget) || 25000
+      targetBudget: Number(researchParams.budget) || 20000
     });
   }, [researchData, selectedTransport, selectedHotel, selectedLocalTransport, selectedFoodTier, selectedAttractions, researchParams]);
 
-  // Execute fresh research
+  // Execute fresh research strictly respecting authoritative origin and destination
   const runNewTripResearch = useCallback((params) => {
-    const fresh = generateTripResearch(params);
-    setResearchParams(params);
+    const from = cleanCityName(params.from || params.origin);
+    const destination = cleanCityName(params.destination || params.to);
+
+    const authoritativeParams = {
+      ...params,
+      from,
+      origin: from,
+      destination,
+      to: destination
+    };
+
+    const fresh = generateTripResearch(authoritativeParams);
+    setResearchParams(authoritativeParams);
     setResearchData(fresh);
     setSelectedTransport(fresh.defaults.transport);
     setSelectedHotel(fresh.defaults.hotel);
@@ -378,7 +441,8 @@ export function AppProvider({ children }) {
     setSelectedFoodTier(params.style || fresh.defaults.style);
     setSelectedAttractions(fresh.attractions.filter(a => a.aiRecommended).map(a => a.id));
     setCustomItinerary(fresh.itineraryDays);
-    showToast(`AI Trip Research completed for ${params.destination}! ✨`, 'success');
+
+    showToast(`AI Trip Research generated: ${from} ➔ ${destination}! ✨`, 'success');
     return fresh;
   }, [showToast]);
 
@@ -390,7 +454,7 @@ export function AppProvider({ children }) {
 
   const chooseHotel = useCallback((hotel) => {
     setSelectedHotel(hotel);
-    showToast(`Selected hotel: ${hotel.name} (${hotel.area})`, 'info');
+    showToast(`Selected stay: ${hotel.name} (${hotel.area})`, 'info');
   }, [showToast]);
 
   const chooseLocalTransport = useCallback((loc) => {
@@ -400,30 +464,36 @@ export function AppProvider({ children }) {
 
   const chooseFoodTier = useCallback((tier) => {
     setSelectedFoodTier(tier);
-    showToast(`Updated food preference to ${tier} dining`, 'info');
+    showToast(`Updated dining preference to ${tier}`, 'info');
   }, [showToast]);
 
   const toggleAttraction = useCallback((attId) => {
-    setSelectedAttractions(prev => 
+    setSelectedAttractions(prev =>
       prev.includes(attId) ? prev.filter(id => id !== attId) : [...prev, attId]
     );
   }, []);
 
-  // Save the customized research as an active Trip and seed expenses for tracking!
+  // Save the customized research as an active Trip in MongoDB and start tracking!
   const saveResearchAsTrip = useCallback(() => {
     if (!researchData || !budgetCalculations) return;
+
+    const from = cleanCityName(researchParams.from || 'Mumbai');
+    const destination = cleanCityName(researchParams.destination || 'Bhavnagar');
+
     const createdTrip = addTrip({
-      destination: researchParams.destination,
-      state: `${researchParams.destination}, India`,
+      from,
+      origin: from,
+      destination,
+      state: `${destination}, India`,
       startDate: researchParams.startDate,
       endDate: researchParams.endDate,
       travelers: Number(researchParams.travelers) || 2,
-      budget: Number(researchParams.budget) || 25000,
+      budget: Number(researchParams.budget) || 20000,
       estimatedCost: budgetCalculations.recommendedTotal,
       actualCost: 0,
       travelStyle: selectedFoodTier,
       status: 'active',
-      image: selectedHotel?.image || 'https://images.unsplash.com/photo-1614082242765-7c98ca0f3df3?w=600&q=80',
+      image: selectedHotel?.image || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80',
       categories: {
         transportation: { estimated: budgetCalculations.categories.transportation, actual: 0 },
         accommodation: { estimated: budgetCalculations.categories.accommodation, actual: 0 },
@@ -433,6 +503,8 @@ export function AppProvider({ children }) {
         miscellaneous: { estimated: budgetCalculations.categories.miscellaneous + budgetCalculations.categories.emergencyBuffer, actual: 0 }
       },
       researchedPlan: {
+        from,
+        destination,
         selectedTransport,
         selectedHotel,
         selectedLocalTransport,
@@ -442,57 +514,74 @@ export function AppProvider({ children }) {
       }
     });
 
-    // Seed initial committed booking items into expenses tracker
+    // Seed initial transport commitment into expenses
     addExpense({
       tripId: createdTrip.id,
       category: 'Transportation',
-      amount: selectedTransport?.totalPrice || 3500,
-      description: `${selectedTransport?.type} booking: ${selectedTransport?.provider}`,
+      amount: selectedTransport?.totalPrice || 2500,
+      description: `${selectedTransport?.type || 'Transit'}: ${selectedTransport?.provider || 'Booking'} (${from} ➔ ${destination})`,
       date: researchParams.startDate,
       paymentMethod: 'UPI'
     });
 
-    showToast('🎉 Trip & research saved! Tracking started in your Dashboard.', 'success');
+    // Persist full research data payload to MongoDB
+    researchAPI.savePlan({
+      from,
+      origin: from,
+      destination,
+      to: destination,
+      budget: researchParams.budget,
+      travelers: researchParams.travelers,
+      travelStyle: selectedFoodTier,
+      startDate: researchParams.startDate,
+      endDate: researchParams.endDate,
+      interests: researchParams.interests,
+      researchData,
+      selectedOptions: {
+        transport: selectedTransport,
+        hotel: selectedHotel,
+        localTransport: selectedLocalTransport,
+        foodTier: selectedFoodTier,
+      }
+    }).catch(e => console.warn('[MongoDB Save Note]:', e.message));
+
+    showToast(`🎉 Trip from ${from} to ${destination} saved to MongoDB! Tracking active.`, 'success');
     return createdTrip;
   }, [researchData, budgetCalculations, researchParams, selectedTransport, selectedHotel, selectedLocalTransport, selectedFoodTier, selectedAttractions, customItinerary, addTrip, addExpense, showToast]);
 
-  // Dynamic AI Advisor instruction applier
+  // Dynamic AI Advisor instruction applier (Zero hallucinated locations)
   const applyAiAdvice = useCallback((instruction) => {
     const text = instruction.toLowerCase();
+    const dest = cleanCityName(researchParams.destination) || 'Destination';
+    const fromCity = cleanCityName(researchParams.from) || 'Origin';
     let reply = '';
 
     if (text.includes('hotel') && (text.includes('cheaper') || text.includes('budget') || text.includes('reduce'))) {
-      const cheapHotel = researchData.hotelOptions.find(h => h.category === 'Budget') || researchData.hotelOptions[2];
+      const cheapHotel = researchData.hotelOptions.find(h => h.category === 'Budget') || researchData.hotelOptions[0];
       setSelectedHotel(cheapHotel);
-      reply = `🏨 Switched your stay to **${cheapHotel.name}** in ${cheapHotel.area} (₹${cheapHotel.pricePerNight}/night). This saves you ₹${Math.abs((selectedHotel?.pricePerNight || 2600) - cheapHotel.pricePerNight)} per night!`;
-    } else if (text.includes('15000') || text.includes('15,000') || text.includes('cut cost') || text.includes('reduce')) {
+      reply = `🏨 Switched your accommodation in **${dest}** to **${cheapHotel.name}** in ${cheapHotel.area} (₹${cheapHotel.pricePerNight}/night). This saves ₹${Math.abs((selectedHotel?.pricePerNight || 2800) - cheapHotel.pricePerNight)} per night!`;
+    } else if (text.includes('cut cost') || text.includes('reduce budget') || text.includes('frugal') || text.includes('budget')) {
       const trainOpt = researchData.transportOptions.find(t => t.category === 'train') || researchData.transportOptions[1];
-      const cheapHotel = researchData.hotelOptions.find(h => h.category === 'Budget') || researchData.hotelOptions[2];
-      const scooter = researchData.localTransportOptions.find(l => l.id === 'local-scooter') || researchData.localTransportOptions[0];
+      const cheapHotel = researchData.hotelOptions.find(h => h.category === 'Budget') || researchData.hotelOptions[0];
+      const localTrans = researchData.localTransportOptions[0];
       setSelectedTransport(trainOpt);
       setSelectedHotel(cheapHotel);
-      setSelectedLocalTransport(scooter);
+      setSelectedLocalTransport(localTrans);
       setSelectedFoodTier('Budget');
-      setResearchParams(prev => ({ ...prev, budget: 15000, style: 'Budget' }));
-      reply = `💰 **Budget Optimized to ₹15,000!**\n\n1. Transport set to **${trainOpt.provider}** (${trainOpt.classType}) at ₹${trainOpt.totalPrice} total.\n2. Switched accommodation to **${cheapHotel.name}** at ₹${cheapHotel.pricePerNight}/night.\n3. Local transport locked to **Honda Activa Scooter** at ₹${scooter.totalCostForTrip}.\n4. Dining plan set to **Authentic Local Goan Food**.\n\nYour recommended budget is now aligned with your target!`;
-    } else if (text.includes('beach') || text.includes('beaches')) {
-      const beachAtts = researchData.attractions.filter(a => a.category === 'Beaches').map(a => a.id);
-      setSelectedAttractions(prev => Array.from(new Set([...prev, ...beachAtts])));
-      reply = `🏖️ Added top beach spots (Baga Beach, Little Vagator, and Sinquerim coastline) into your priority itinerary schedule!`;
-    } else if (text.includes('nightlife') && (text.includes('remove') || text.includes('avoid') || text.includes('family'))) {
-      setSelectedAttractions(prev => prev.filter(id => id !== 'att-7'));
-      reply = `✨ Removed late-night clubs and replaced with relaxing beach sunset viewpoints and cultural walking tours.`;
-    } else if (text.includes('family') || text.includes('kids')) {
-      setSelectedFoodTier('Standard');
-      const car = researchData.localTransportOptions.find(l => l.id === 'local-car') || researchData.localTransportOptions[3];
-      setSelectedLocalTransport(car);
-      reply = `👨‍👩‍👧‍👦 **Tailored for Family Travel!**\n\n1. Set local transit to comfortable **AC Self-Drive Car**.\n2. Filtered out late-night pub crawls in favor of historic Fort Aguada, Portuguese Latin Quarter, and peaceful beaches.\n3. Dining set to family-friendly beach shacks and multi-cuisine restaurants.`;
-    } else if (text.includes('transport') || text.includes('flight') || text.includes('train')) {
+      setResearchParams(prev => ({ ...prev, style: 'Budget' }));
+      reply = `💰 **Budget Optimized for ${fromCity} ➔ ${dest}!**\n\n1. Transport set to **${trainOpt.provider}** (${trainOpt.classType}) at ₹${trainOpt.totalPrice} total.\n2. Switched stay to **${cheapHotel.name}** at ₹${cheapHotel.pricePerNight}/night.\n3. Local transit locked to **${localTrans.type}**.\n4. Dining plan set to authentic **${researchData.foodPlanner?.Budget?.lunch?.title || 'Regional Dining'}**.\n\nYour recommended budget is aligned with maximum savings!`;
+    } else if (text.includes('attractions') || text.includes('places') || text.includes('sightseeing')) {
+      const recommendedAtts = researchData.attractions.filter(a => a.aiRecommended).map(a => a.id);
+      setSelectedAttractions(recommendedAtts);
+      const topAttsList = researchData.attractions.slice(0, 3).map(a => a.name).join(', ');
+      reply = `🏛️ **Priority Sightseeing in ${dest}:**\nAdded top recommended landmarks into your itinerary: **${topAttsList}**.`;
+    } else if (text.includes('transport') || text.includes('flight') || text.includes('train') || text.includes('bus')) {
       const flight = researchData.transportOptions.find(t => t.category === 'flight');
       const train = researchData.transportOptions.find(t => t.category === 'train');
-      reply = `🚆 **Transport Comparison for your dates:**\n\n• **Fastest**: ${flight?.provider} Flight (${flight?.duration}) — ₹${flight?.totalPrice} for ${researchParams.travelers} travelers.\n• **Most Economical**: ${train?.provider} (${train?.duration}) — ₹${train?.totalPrice} for ${researchParams.travelers} travelers.\n\nYou can click any card in the **Transport** tab to choose your option!`;
+      const bus = researchData.transportOptions.find(t => t.category === 'bus');
+      reply = `🚆 **Transit Comparison for ${fromCity} ➔ ${dest}:**\n\n• **Fastest**: ${flight?.provider} (${flight?.duration}) — ₹${flight?.totalPrice} total.\n• **Most Economical Rail**: ${train?.provider} (${train?.duration}) — ₹${train?.totalPrice} total.\n• **AC Sleeper Road**: ${bus?.provider} (${bus?.duration}) — ₹${bus?.totalPrice} total.\n\nYou can select any option in the **Transport** tab!`;
     } else {
-      reply = `I have analyzed your trip to **${researchParams.destination}** from **${researchParams.from}**. You can customize your **Transport, Hotel, Dining, and Local Scooter** options on the left, and I will instantly recalculate every rupee!`;
+      reply = `I have researched your trip from **${fromCity}** to **${dest}**! You can customize your **Transport, Hotel Stays, Regional Dining, and Sightseeing** options, and I will continuously keep your itinerary and budget synchronized in real-time.`;
     }
 
     showToast('AI Advisor updated your plan!', 'success');
@@ -509,6 +598,7 @@ export function AppProvider({ children }) {
       destinations,
       monthlySpending,
       isLoggedIn, login, logout, register, loginGoogle, isCloudSyncing,
+      backendStatus,
       theme, toggleTheme,
       toasts, showToast, removeToast,
       sidebarOpen, setSidebarOpen,

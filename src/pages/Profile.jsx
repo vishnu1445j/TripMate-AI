@@ -10,7 +10,7 @@ const SECTIONS = [
 ];
 
 export default function Profile() {
-  const { user, updateUser } = useApp();
+  const { user, updateUser, logout, backendStatus } = useApp();
   const [activeSection, setActiveSection] = useState('profile');
   const [form, setForm] = useState({
     name: user?.name || '',
@@ -38,7 +38,7 @@ export default function Profile() {
         <p style={{ color: 'var(--text-muted)' }}>Manage your profile, preferences, and notifications</p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 24 }}>
+      <div className="profile-layout-grid" style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 24 }}>
         {/* Sidebar */}
         <div>
           {/* Avatar Card */}
@@ -68,9 +68,28 @@ export default function Profile() {
               </button>
             ))}
             <div style={{ height: 1, background: 'var(--border)', margin: '8px 0' }} />
-            <button style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '10px 12px', borderRadius: 'var(--radius)', border: 'none', background: 'transparent', color: 'var(--danger)', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>
+            <button onClick={logout} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '10px 12px', borderRadius: 'var(--radius)', border: 'none', background: 'transparent', color: 'var(--danger)', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>
               <LogOut size={16} /> Sign Out
             </button>
+          </div>
+
+          {/* Backend & Database Status Card */}
+          <div className="card" style={{ padding: 14, marginTop: 12 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)', marginBottom: 8 }}>
+              Backend & Database
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>MongoDB</span>
+              <span className={`badge ${backendStatus?.database === 'connected' ? 'badge-success' : 'badge-warning'}`} style={{ fontSize: 10 }}>
+                {backendStatus?.database === 'connected' ? '● Connected' : '● Ready / Standby'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Express API</span>
+              <span className={`badge ${backendStatus?.online ? 'badge-success' : 'badge-warning'}`} style={{ fontSize: 10 }}>
+                {backendStatus?.online ? '● Port 5000' : '● Standby'}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -80,7 +99,7 @@ export default function Profile() {
             <div className="card">
               <h3 style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 17, fontWeight: 700, marginBottom: 20 }}>Profile Information</h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                <div className="grid-responsive-2" style={{ gap: 14 }}>
                   <div className="form-group">
                     <label className="form-label">Full Name</label>
                     <input className="form-input" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} />
@@ -90,7 +109,7 @@ export default function Profile() {
                     <input type="email" className="form-input" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} />
                   </div>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                <div className="grid-responsive-2" style={{ gap: 14 }}>
                   <div className="form-group">
                     <label className="form-label">Phone</label>
                     <input className="form-input" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} />
@@ -105,7 +124,7 @@ export default function Profile() {
                     </select>
                   </div>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                <div className="grid-responsive-2" style={{ gap: 14 }}>
                   <div className="form-group">
                     <label className="form-label">Preferred Travel Style</label>
                     <select className="form-input form-select" value={form.travelStyle} onChange={e => setForm(p => ({ ...p, travelStyle: e.target.value }))}>
@@ -196,6 +215,15 @@ export default function Profile() {
           )}
         </div>
       </div>
+
+      <style>{`
+        @media (max-width: 768px) {
+          .profile-layout-grid {
+            grid-template-columns: 1fr !important;
+            gap: 16px !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }

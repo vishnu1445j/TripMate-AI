@@ -38,19 +38,23 @@ export default function Sidebar() {
 
   const isActive = (to) => location.pathname === to;
 
+  const closeSidebarOnMobile = () => {
+    if (window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
+  };
+
   return (
     <>
-      {/* Mobile overlay */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-[99] bg-black/40 backdrop-blur-sm"
-          style={{ display: window.innerWidth < 768 ? 'block' : 'none' }}
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
+      {/* Mobile overlay with backdrop blur */}
+      <div
+        className={`sidebar-overlay ${sidebarOpen ? 'active' : ''}`}
+        onClick={() => setSidebarOpen(false)}
+        aria-hidden="true"
+      />
 
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
-        {/* Logo */}
+        {/* Logo & Mobile Close Header */}
         <div className="sidebar-logo">
           <div className="logo-icon">✈</div>
           <div>
@@ -58,8 +62,23 @@ export default function Sidebar() {
             <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 500 }}>Plan Smart. Travel More.</div>
           </div>
           <button
+            type="button"
             onClick={() => setSidebarOpen(false)}
-            style={{ marginLeft: 'auto', color: 'var(--text-muted)', display: window.innerWidth < 768 ? 'flex' : 'none' }}
+            className="sidebar-close-btn"
+            aria-label="Close sidebar"
+            style={{
+              marginLeft: 'auto',
+              width: 32,
+              height: 32,
+              borderRadius: 'var(--radius)',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--text-secondary)',
+              cursor: 'pointer'
+            }}
           >
             <X size={18} />
           </button>
@@ -75,7 +94,7 @@ export default function Sidebar() {
                   key={item.to}
                   to={item.to}
                   className={`nav-link ${isActive(item.to) ? 'active' : ''}`}
-                  onClick={() => window.innerWidth < 768 && setSidebarOpen(false)}
+                  onClick={closeSidebarOnMobile}
                 >
                   <item.icon size={17} className="nav-icon" />
                   {item.label}
@@ -88,8 +107,12 @@ export default function Sidebar() {
 
         {/* User Section */}
         <div style={{ padding: '16px 12px', borderTop: '1px solid var(--border)' }}>
-          <Link to="/profile" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 'var(--radius-md)', transition: 'background var(--transition)', textDecoration: 'none' }}
-            className="nav-link">
+          <Link
+            to="/profile"
+            style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 'var(--radius-md)', transition: 'background var(--transition)', textDecoration: 'none' }}
+            className="nav-link"
+            onClick={closeSidebarOnMobile}
+          >
             <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, flexShrink: 0 }}>
               {user?.name?.charAt(0) || 'A'}
             </div>
@@ -98,12 +121,22 @@ export default function Sidebar() {
               <div style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user?.email}</div>
             </div>
           </Link>
-          <button onClick={logout} className="nav-link" style={{ width: '100%', color: 'var(--danger)', marginTop: 2 }}>
+          <button
+            onClick={() => { logout(); closeSidebarOnMobile(); }}
+            className="nav-link"
+            style={{ width: '100%', color: 'var(--danger)', marginTop: 2 }}
+          >
             <LogOut size={17} className="nav-icon" />
             Sign Out
           </button>
         </div>
       </aside>
+
+      <style>{`
+        @media (min-width: 769px) {
+          .sidebar-close-btn { display: none !important; }
+        }
+      `}</style>
     </>
   );
 }

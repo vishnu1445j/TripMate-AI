@@ -24,14 +24,14 @@ export default function BudgetCompare() {
 
   return (
     <div className="page-content" style={{ paddingTop: 'calc(var(--header-height) + 24px)', maxWidth: 1100 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 28 }}>
+      <div className="page-header-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 28, flexWrap: 'wrap', gap: 16 }}>
         <div>
           <h1 style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 26, fontWeight: 700, marginBottom: 4 }}>Budget vs Actual</h1>
           <p style={{ color: 'var(--text-muted)' }}>Compare your estimated and actual spending per category</p>
         </div>
         <select
           className="form-input form-select"
-          style={{ width: 220 }}
+          style={{ width: 'auto', minWidth: 200, maxWidth: '100%' }}
           value={selectedTrip}
           onChange={e => setSelectedTrip(e.target.value)}
         >
@@ -40,7 +40,7 @@ export default function BudgetCompare() {
       </div>
 
       {/* Summary */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 28 }}>
+      <div className="grid-responsive-3" style={{ marginBottom: 28 }}>
         {[
           { label: 'Total Estimated', value: totalEst, icon: BarChart2, color: 'var(--primary)' },
           { label: 'Total Actual', value: totalAct, icon: BarChart2, color: totalAct > totalEst ? 'var(--danger)' : 'var(--success)' },
