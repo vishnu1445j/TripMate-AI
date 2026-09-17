@@ -1,4 +1,8 @@
+// TODO: remove after 2026-10-15 - Legacy research endpoints
+// New implementations should use /api/trips/:tripId/research for trip-scoped plans.
+
 import express from 'express';
+import mongoose from 'mongoose';
 import ResearchPlan from '../models/ResearchPlan.js';
 import { validateRouteParams } from '../middleware/routeValidator.js';
 import { optionalAuth, protect } from '../middleware/auth.js';
@@ -6,7 +10,7 @@ import { optionalAuth, protect } from '../middleware/auth.js';
 const router = express.Router();
 
 // @route   POST /api/research/save
-// @desc    Save an AI-researched travel plan
+// @desc    Save an AI-researched travel plan (legacy)
 // @access  Public / Optional Auth
 router.post('/save', optionalAuth, validateRouteParams, async (req, res) => {
   try {
@@ -20,18 +24,22 @@ router.post('/save', optionalAuth, validateRouteParams, async (req, res) => {
       endDate,
       interests,
       researchData,
-      selectedOptions
+      selectedOptions,
+      tripId,
     } = req.body;
 
     if (!from || !destination || !researchData) {
       return res.status(400).json({
         success: false,
-        message: 'Origin (from), destination, and researchData are required'
+        message: 'Origin (from), destination, and researchData are required',
       });
     }
 
+    const validTripId = tripId && mongoose.isValidObjectId(tripId) ? tripId : null;
+
     const plan = await ResearchPlan.create({
       user: req.user ? req.user._id : null,
+      trip: validTripId,
       from,
       destination,
       budget: parseFloat(budget) || 0,
@@ -51,11 +59,12 @@ router.post('/save', optionalAuth, validateRouteParams, async (req, res) => {
 });
 
 // @route   GET /api/research/latest
-// @desc    Get the latest generated research plan
-// @access  Public
-router.get('/latest', async (req, res) => {
+// @desc    Get the latest generated research plan (legacy)
+// @access  Public / Optional Auth
+router.get('/latest', optionalAuth, async (req, res) => {
   try {
-    const latest = await ResearchPlan.findOne().sort({ createdAt: -1 });
+    const query = req.user ? { user: req.user._id } : {};
+    const latest = await ResearchPlan.findOne(query).sort({ createdAt: -1 });
     if (!latest) {
       return res.status(404).json({ success: false, message: 'No research plans found' });
     }

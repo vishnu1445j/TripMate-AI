@@ -5,6 +5,13 @@ const researchPlanSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
     default: null,
+    index: true,
+  },
+  trip: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Trip',
+    default: null,
+    index: true,
   },
   from: {
     type: String,
@@ -38,9 +45,9 @@ const researchPlanSchema = new mongoose.Schema({
     hotel: mongoose.Schema.Types.Mixed,
     localTransport: mongoose.Schema.Types.Mixed,
     foodTier: String,
-  }
+  },
 }, {
-  timestamps: true
+  timestamps: true,
 });
 
 export default mongoose.model('ResearchPlan', researchPlanSchema);

@@ -52,8 +52,8 @@ export default function TripResearch({ defaultTab = 'overview' }) {
     return 0;
   });
 
-  const handleSaveAndStartTracking = () => {
-    const createdTrip = saveResearchAsTrip();
+  const handleSaveAndStartTracking = async () => {
+    const createdTrip = await saveResearchAsTrip();
     if (createdTrip) {
       navigate('/dashboard');
     }

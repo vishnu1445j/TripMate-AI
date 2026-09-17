@@ -1,166 +1,183 @@
+// ============================================
+// TripMate AI - API Client
+// ============================================
+// Session lives in an httpOnly cookie set by the server.
+// The browser never reads or stores the token, eliminating XSS token theft.
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
-// Helper to get auth header
-const getAuthHeaders = () => {
-  const token = localStorage.getItem('tripmate_jwt_token');
-  const headers = {
-    'Content-Type': 'application/json',
-  };
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
+const DEFAULT_TIMEOUT_MS = 15000;
+// Free-tier cloud hosts cold-start slowly, so health probes have more headroom.
+const HEALTH_TIMEOUT_MS = 35000;
+
+/** Error carrying the HTTP status so call sites and contexts can branch predictably. */
+export class ApiError extends Error {
+  constructor(message, status, body) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.body = body;
   }
-  return headers;
-};
 
-// Generic fetch wrapper with graceful error handling
-async function request(endpoint, options = {}) {
-  const url = `${API_BASE_URL}${endpoint}`;
-  const config = {
-    headers: getAuthHeaders(),
-    ...options,
-  };
+  get isAuthError() {
+    return this.status === 401 || this.status === 403;
+  }
 
-  try {
-    const response = await fetch(url, config);
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.message || `Request failed with status ${response.status}`);
-    }
-    return data;
-  } catch (error) {
-    console.warn(`[TripMate API] Request to ${endpoint} failed:`, error.message);
-    throw error;
+  get isNetworkError() {
+    return this.status === 0;
   }
 }
 
-// Health & connection status check
+// --- Global 401 handling -------------------------------------------------
+// AppContext registers a centralized callback here on mount. When any request
+// returns 401 (expired/invalid cookie), the app cleans session state once,
+// centrally, avoiding scattered, redundant handlers.
+let onUnauthorized = null;
+
+export function setUnauthorizedHandler(fn) {
+  onUnauthorized = fn;
+}
+
+// --- Core request wrapper ------------------------------------------------
+
+/**
+ * Safely parse a response body without assuming valid JSON.
+ * A 204 No Content, an empty response, or an HTML error page from a proxy
+ * surfaces cleanly rather than throwing "Unexpected token < in JSON".
+ */
+async function parseBody(response) {
+  if (response.status === 204) return null;
+
+  const text = await response.text();
+  if (!text) return null;
+
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    return { message: text.slice(0, 200) };
+  }
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { message: text.slice(0, 200) };
+  }
+}
+
+async function request(endpoint, options = {}) {
+  const { timeout = DEFAULT_TIMEOUT_MS, headers: extraHeaders, ...rest } = options;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+
+  try {
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      credentials: 'include', // Send and receive the httpOnly session cookie
+      signal: controller.signal,
+      ...rest,
+      headers: {
+        'Content-Type': 'application/json',
+        ...extraHeaders, // Merged safely without clobbering Content-Type
+      },
+    });
+
+    const body = await parseBody(response);
+
+    if (!response.ok) {
+      if (response.status === 401 && onUnauthorized) {
+        onUnauthorized();
+      }
+      throw new ApiError(
+        body?.message || `Request failed (${response.status})`,
+        response.status,
+        body
+      );
+    }
+
+    return body;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+
+    if (error.name === 'AbortError') {
+      throw new ApiError('Request timed out. The server may be waking up.', 0);
+    }
+
+    // fetch rejects for offline, DNS errors, or CORS rejections.
+    throw new ApiError('Cannot reach the server. Check your connection.', 0);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const post = (endpoint, body, options) =>
+  request(endpoint, { method: 'POST', body: JSON.stringify(body), ...options });
+
+const put = (endpoint, body, options) =>
+  request(endpoint, { method: 'PUT', body: JSON.stringify(body), ...options });
+
+const del = (endpoint, options) => request(endpoint, { method: 'DELETE', ...options });
+
+// --- Health Check --------------------------------------------------------
+
 export async function checkBackendHealth() {
   try {
-    const res = await fetch(`${API_BASE_URL}/health`, { method: 'GET' });
-    if (!res.ok) return { online: false, database: 'disconnected' };
-    const data = await res.json();
+    const data = await request('/health', { timeout: HEALTH_TIMEOUT_MS });
     return {
       online: true,
-      database: data.database?.connected ? 'connected' : 'disconnected',
-      raw: data
+      database: data?.database?.connected ? 'connected' : 'disconnected',
+      raw: data,
     };
-  } catch (e) {
-    return { online: false, database: 'disconnected', error: e.message };
+  } catch (error) {
+    return { online: false, database: 'disconnected', error: error.message };
   }
 }
 
-// Authentication API
+// --- Auth API ------------------------------------------------------------
+// No manual token handling in browser memory or localStorage.
+
 export const authAPI = {
-  async register(userData) {
-    const res = await request('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(userData),
-    });
-    if (res.token) {
-      localStorage.setItem('tripmate_jwt_token', res.token);
-    }
-    return res;
-  },
-
-  async login(credentials) {
-    const res = await request('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(credentials),
-    });
-    if (res.token) {
-      localStorage.setItem('tripmate_jwt_token', res.token);
-    }
-    return res;
-  },
-
-  async getMe() {
-    return await request('/auth/me');
-  },
-
-  async updateProfile(profileData) {
-    return await request('/auth/profile', {
-      method: 'PUT',
-      body: JSON.stringify(profileData),
-    });
-  },
-
-  logout() {
-    localStorage.removeItem('tripmate_jwt_token');
-  }
+  register: (userData) => post('/auth/register', userData),
+  login: (credentials) => post('/auth/login', credentials),
+  googleLogin: (googleData) => post('/auth/google', googleData),
+  logout: () => post('/auth/logout', {}),
+  getMe: () => request('/auth/me'),
+  updateProfile: (profileData) => put('/auth/profile', profileData),
+  deleteAccount: (password) => post('/auth/delete-account', { password }),
 };
 
-// Trips API
+// --- Trips API -----------------------------------------------------------
+
 export const tripsAPI = {
-  async getTrips() {
-    return await request('/trips');
-  },
-
-  async createTrip(tripData) {
-    return await request('/trips', {
-      method: 'POST',
-      body: JSON.stringify(tripData),
-    });
-  },
-
-  async updateTrip(id, tripData) {
-    return await request(`/trips/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(tripData),
-    });
-  },
-
-  async deleteTrip(id) {
-    return await request(`/trips/${id}`, {
-      method: 'DELETE',
-    });
-  }
+  getTrips: () => request('/trips'),
+  getTrip: (id) => request(`/trips/${encodeURIComponent(id)}`),
+  createTrip: (tripData) => post('/trips', tripData),
+  updateTrip: (id, tripData) => put(`/trips/${encodeURIComponent(id)}`, tripData),
+  deleteTrip: (id) => del(`/trips/${encodeURIComponent(id)}`),
 };
 
-// Expenses API
+// --- Expenses API --------------------------------------------------------
+
 export const expensesAPI = {
-  async getExpenses(tripId) {
-    const query = tripId ? `?tripId=${tripId}` : '';
-    return await request(`/expenses${query}`);
-  },
-
-  async createExpense(expenseData) {
-    return await request('/expenses', {
-      method: 'POST',
-      body: JSON.stringify(expenseData),
-    });
-  },
-
-  async deleteExpense(id) {
-    return await request(`/expenses/${id}`, {
-      method: 'DELETE',
-    });
-  }
+  getExpenses: (tripId) =>
+    request(`/expenses${tripId ? `?tripId=${encodeURIComponent(tripId)}` : ''}`),
+  createExpense: (expenseData) => post('/expenses', expenseData),
+  updateExpense: (id, expenseData) =>
+    put(`/expenses/${encodeURIComponent(id)}`, expenseData),
+  deleteExpense: (id) => del(`/expenses/${encodeURIComponent(id)}`),
 };
 
-// Research Itinerary API
+// --- Research API --------------------------------------------------------
+
 export const researchAPI = {
-  async savePlan(planData) {
-    return await request('/research/save', {
-      method: 'POST',
-      body: JSON.stringify(planData),
-    });
-  },
+  getForTrip: (tripId) => request(`/trips/${encodeURIComponent(tripId)}/research`),
+  saveForTrip: (tripId, planData) =>
+    post(`/trips/${encodeURIComponent(tripId)}/research`, planData),
+  getMyPlans: () => request('/research/my-plans'),
 
-  async getLatestPlan() {
-    return await request('/research/latest');
-  },
-
-  async getMyPlans() {
-    return await request('/research/my-plans');
-  }
+  // TODO: remove after 2026-10-15 - Legacy research endpoints
+  savePlan: (planData) => post('/research/save', planData),
+  getLatestPlan: () => request('/research/latest'),
 };
 
 export const userSearchAPI = {
-  async saveRecentSearch(searchData) {
-    return await request('/auth/recent-search', {
-      method: 'POST',
-      body: JSON.stringify(searchData),
-    });
-  }
+  saveRecentSearch: (searchData) => post('/auth/recent-search', searchData),
 };
-

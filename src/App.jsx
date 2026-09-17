@@ -43,7 +43,34 @@ function DashboardLayout({ children }) {
 
 // Protected route
 function ProtectedRoute({ children }) {
-  const { isLoggedIn } = useApp();
+  const { isLoggedIn, isAuthLoading } = useApp();
+
+  if (isAuthLoading) {
+    return (
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        minHeight: '100vh',
+        background: 'var(--bg-primary, #0B1120)',
+        color: 'var(--text-secondary, #94A3B8)',
+        fontSize: '0.95rem',
+        gap: '12px',
+      }}>
+        <div style={{
+          width: '24px',
+          height: '24px',
+          borderRadius: '50%',
+          border: '3px solid rgba(59, 130, 246, 0.2)',
+          borderTopColor: '#3B82F6',
+          animation: 'spin 1s linear infinite'
+        }} />
+        <span>Verifying session...</span>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    );
+  }
+
   if (!isLoggedIn) return <Navigate to="/login" replace />;
   return <DashboardLayout>{children}</DashboardLayout>;
 }

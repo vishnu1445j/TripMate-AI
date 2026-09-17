@@ -4,14 +4,19 @@ import User from '../models/User.js';
 export const protect = async (req, res, next) => {
   let token;
 
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+  // Primary authentication: httpOnly session cookie
+  if (req.cookies && req.cookies.tripmate_session) {
+    token = req.cookies.tripmate_session;
+  }
+  // TODO: remove after 2026-10-15 - Bearer token fallback for soft migration
+  else if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
     token = req.headers.authorization.split(' ')[1];
   }
 
   if (!token) {
     return res.status(401).json({
       success: false,
-      message: 'Not authorized, no token provided'
+      message: 'Not authorized, no token provided',
     });
   }
 
@@ -22,7 +27,7 @@ export const protect = async (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({
         success: false,
-        message: 'User belonging to this token no longer exists'
+        message: 'User belonging to this token no longer exists',
       });
     }
 
@@ -30,7 +35,7 @@ export const protect = async (req, res, next) => {
   } catch (error) {
     return res.status(401).json({
       success: false,
-      message: 'Not authorized, invalid token'
+      message: 'Not authorized, invalid token',
     });
   }
 };
@@ -38,7 +43,12 @@ export const protect = async (req, res, next) => {
 export const optionalAuth = async (req, res, next) => {
   let token;
 
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+  // Primary authentication: httpOnly session cookie
+  if (req.cookies && req.cookies.tripmate_session) {
+    token = req.cookies.tripmate_session;
+  }
+  // TODO: remove after 2026-10-15 - Bearer token fallback for soft migration
+  else if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
     token = req.headers.authorization.split(' ')[1];
   }
 
