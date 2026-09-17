@@ -1617,7 +1617,10 @@ export function generateTripResearch(params = {}) {
 
   // Dynamic future dates
   const dates = getInitialTripDates(days);
-  const startDate = params.startDate && params.startDate >= new Date().toISOString().split('T')[0]
+  const todayStr = new Date().toISOString().split('T')[0];
+  // 5b: Flag when past start date is adjusted instead of silently mutating
+  const startDateWasAdjusted = Boolean(params.startDate && params.startDate < todayStr);
+  const startDate = params.startDate && params.startDate >= todayStr
     ? params.startDate
     : dates.startDate;
   const endDate = params.endDate && params.endDate >= startDate
@@ -1692,11 +1695,13 @@ export function generateTripResearch(params = {}) {
       travelers,
       budget: targetBudget,
       style,
-      interests: params.interests || ['Beaches', 'Forts & History', 'Food & Cafes']
+      // 5a: Default to params.interests || [] to avoid hardcoding beaches for landlocked destinations
+      interests: params.interests || []
     },
     // True only if destination has hand-curated profile in DESTINATION_PROFILES
     isCurated: Boolean(DESTINATION_PROFILES[destKey]),
     durationWasClamped,
+    startDateWasAdjusted,
     timestamp: new Date().toISOString(),
     // Data disclaimer: honest indication that prices are estimates and not live API quotes
     sourceDisclaimer: `Estimated fares and rates for ${from} ➔ ${destination}. Prices are indicative, not live quotes — verify on IRCTC, RedBus, or your booking site before travelling.`,

@@ -47,6 +47,8 @@ export default function TripResearch({ defaultTab = 'overview' }) {
   }
 
   const { from, destination, travelers, durationDays, budget } = researchParams;
+  // 5a: Get interests and omit section when empty
+  const interests = researchParams?.interests || researchData?.params?.interests || [];
   const p = budgetCalculations;
 
   // Filtered & Sorted Attractions
@@ -89,6 +91,25 @@ export default function TripResearch({ defaultTab = 'overview' }) {
         </div>
       )}
 
+      {/* Start Date Adjusted Warning */}
+      {researchData.startDateWasAdjusted && (
+        <div style={{
+          background: 'rgba(59, 130, 246, 0.15)',
+          border: '1px solid rgba(59, 130, 246, 0.4)',
+          color: '#60a5fa',
+          padding: '12px 18px',
+          borderRadius: 12,
+          fontSize: 13,
+          marginBottom: 16,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10
+        }}>
+          <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+          <span>The selected start date was in the past and has been adjusted to an upcoming date.</span>
+        </div>
+      )}
+
       {/* Route Header Banner */}
       <div style={{
         background: 'linear-gradient(135deg, #0B132B 0%, #111E38 55%, #0369A1 100%)',
@@ -122,6 +143,24 @@ export default function TripResearch({ defaultTab = 'overview' }) {
                 Style: {selectedFoodTier}
               </span>
             </div>
+            {/* Interests tags row (omitted when empty) */}
+            {interests && interests.length > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 12 }}>
+                <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>Interests:</span>
+                {interests.map(interest => (
+                  <span key={interest} style={{
+                    fontSize: 11,
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                    background: 'rgba(255, 255, 255, 0.12)',
+                    color: '#e2e8f0',
+                    fontWeight: 500
+                  }}>
+                    {interest}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
@@ -410,12 +449,12 @@ export default function TripResearch({ defaultTab = 'overview' }) {
                 Transportation Options ({from} ➔ {destination})
               </h2>
               <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
-                Compare live Bus schedules, IRCTC Trains, Flights, and Ferry/Road connections. Click "Select Option" to apply to your trip budget.
+                Compare typical Bus fares, IRCTC Trains, Flights, and Ferry/Road connections. Click "Select Option" to apply to your trip budget.
               </p>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--text-muted)' }}>
               <Shield size={14} color="#10b981" />
-              <span>Live Partner Feeds · RedBus, IRCTC & DGCA Schedules</span>
+              <span>Estimated typical fares · IRCTC, Bus & Flight routes</span>
             </div>
           </div>
 
