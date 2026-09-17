@@ -37,14 +37,14 @@ export const useApp = () => {
   return ctx;
 };
 
-// Accurately compute trip duration in days from date strings
+// Accurately compute trip duration in days from date strings (inclusive)
 export function calculateDurationDays(startDate, endDate) {
-  if (!startDate || !endDate) return 2;
+  if (!startDate || !endDate) return null;
   const start = new Date(startDate);
   const end = new Date(endDate);
-  if (isNaN(start.getTime()) || isNaN(end.getTime())) return 2;
-  const diffDays = Math.round((end - start) / (1000 * 60 * 60 * 24));
-  return Math.max(1, diffDays);
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) return null;
+  const diffDays = Math.round((end - start) / 86400000) + 1;
+  return Math.max(1, Math.min(30, diffDays));
 }
 
 const DESTINATIONS = [
@@ -506,14 +506,18 @@ export function AppProvider({ children }) {
     }
   }, [showToast]);
 
-  // Live Budget recalculation using dynamic date math instead of static fallbacks
+  // Live Budget recalculation using authoritative duration from researchParams
   const budgetCalculations = useMemo(() => {
     if (!researchData) return null;
-    const days = calculateDurationDays(researchParams.startDate, researchParams.endDate);
+    // Missing duration is a bug to surface, not a number to guess — return null so UI shows "Recalculating…"
+    const durationDays = Number(researchParams?.durationDays);
+    if (!durationDays || durationDays < 1) return null;
+    const days = durationDays;
     const nights = Math.max(1, days - 1);
-    const travelers = Math.max(1, Number(researchParams.travelers) || 2);
-    const foodPlan = researchData.foodPlanner[selectedFoodTier] || researchData.foodPlanner.Standard;
-    const selectedAtts = researchData.attractions.filter(a => selectedAttractions.includes(a.id));
+    const travelers = Math.max(1, Number(researchParams?.travelers) || 1);
+    const foodPlan = researchData.foodPlanner?.[selectedFoodTier] || researchData.foodPlanner?.Standard;
+    if (!foodPlan) return null;
+    const selectedAtts = (researchData.attractions || []).filter(a => selectedAttractions.includes(a.id));
     const activitiesCost = selectedAtts.reduce((sum, a) => sum + (Number(a.entryFee) || 0) * travelers, 0) + (selectedFoodTier === 'Budget' ? 500 : selectedFoodTier === 'Premium' ? 2500 : 1200);
     const shoppingBudget = selectedFoodTier === 'Budget' ? 800 : selectedFoodTier === 'Premium' ? 3500 : 1800;
 
@@ -527,7 +531,7 @@ export function AppProvider({ children }) {
       travelers,
       days,
       nights,
-      targetBudget: Number(researchParams.budget) || 20000
+      targetBudget: Number(researchParams?.budget) || 20000
     });
   }, [researchData, selectedTransport, selectedHotel, selectedLocalTransport, selectedFoodTier, selectedAttractions, researchParams]);
 
@@ -535,7 +539,13 @@ export function AppProvider({ children }) {
   const runNewTripResearch = useCallback((params) => {
     const from = cleanCityName(params.from || params.origin);
     const destination = cleanCityName(params.destination || params.to);
-    const durationDays = calculateDurationDays(params.startDate, params.endDate);
+    // Derive duration preferring date range when available, clamped to 30
+    const derivedDays = (params.startDate && params.endDate)
+      ? Math.round(
+          (new Date(params.endDate) - new Date(params.startDate)) / 86400000
+        ) + 1
+      : null;
+    const durationDays = Math.max(1, Math.min(30, derivedDays || Number(params.durationDays) || 1));
 
     const authoritativeParams = {
       ...params,

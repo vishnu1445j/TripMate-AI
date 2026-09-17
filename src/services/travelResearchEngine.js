@@ -1479,7 +1479,8 @@ function buildTransportOptions(origin, dest, style, travelers) {
 
 // Build day-by-day micro-itinerary dynamically tailored to destination and duration
 function buildItineraryDays(destName, attractions, foodPlan, travelers, style, durationDays) {
-  const days = Math.max(1, Math.min(14, Number(durationDays) || 2));
+  // Cap itinerary days at 30 to support longer journeys
+  const days = Math.max(1, Math.min(30, Number(durationDays) || 1));
   const daysList = [];
 
   for (let i = 1; i <= days; i++) {
@@ -1611,7 +1612,15 @@ export function generateTripResearch(params = {}) {
   const destination = cleanCityName(rawDest) || 'Bhavnagar';
 
   const travelers = Math.max(1, Number(params.travelers) || 2);
-  const days = Math.max(1, Math.min(14, Number(params.durationDays) || 2));
+  // Derive trip duration from dates (inclusive), falling back to durationDays or 1
+  const derivedDays = (params.startDate && params.endDate)
+    ? Math.round(
+        (new Date(params.endDate) - new Date(params.startDate)) / 86400000
+      ) + 1
+    : null;
+  const rawDays = derivedDays || Number(params.durationDays) || 1;
+  const durationWasClamped = rawDays > 30;
+  const days = Math.max(1, Math.min(30, rawDays));
   const nights = Math.max(1, days - 1);
   const targetBudget = Number(params.budget) || 20000;
   const style = params.style || 'Standard';
@@ -1695,6 +1704,7 @@ export function generateTripResearch(params = {}) {
       style,
       interests: params.interests || ['Beaches', 'Forts & History', 'Food & Cafes']
     },
+    durationWasClamped,
     timestamp: new Date().toISOString(),
     sourceDisclaimer: `Authoritative travel data for route ${from} ➔ ${destination}. Transit and venue prices are live estimates based on verified aggregators.`,
     transportOptions,

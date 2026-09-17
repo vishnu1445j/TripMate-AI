@@ -85,7 +85,7 @@ export default function TripPlanner() {
       let newEnd = prev.endDate;
       if (!newEnd || newEnd < newStart) {
         const d = new Date(newStart);
-        d.setDate(d.getDate() + Math.max(1, Number(prev.durationDays) || 2));
+        d.setDate(d.getDate() + Math.max(0, (Number(prev.durationDays) || 1) - 1));
         newEnd = d.toISOString().split('T')[0];
       }
       return { ...prev, startDate: newStart, endDate: newEnd };
@@ -93,12 +93,13 @@ export default function TripPlanner() {
   };
 
   const handleDurationChange = (e) => {
-    const days = Math.max(1, Math.min(14, parseInt(e.target.value) || 1));
+    // Raise duration cap to 30 days
+    const days = Math.max(1, Math.min(30, parseInt(e.target.value) || 1));
     setForm(prev => {
       let newEnd = prev.endDate;
       if (prev.startDate) {
         const d = new Date(prev.startDate);
-        d.setDate(d.getDate() + days);
+        d.setDate(d.getDate() + Math.max(0, days - 1));
         newEnd = d.toISOString().split('T')[0];
       }
       return { ...prev, durationDays: days, endDate: newEnd };
@@ -148,7 +149,7 @@ export default function TripPlanner() {
       to: destTrimmed,
       startDate: form.startDate,
       endDate: form.endDate,
-      durationDays: Number(form.durationDays) || 2,
+      durationDays: Number(form.durationDays) || 1,
       travelers: Number(form.travelers) || 2,
       budget: Number(form.budget) || 20000,
       style: form.style,

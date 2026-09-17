@@ -4,7 +4,7 @@ import {
   Sparkles, Plane, Train, Bus, Car, Hotel, MapPin, Calendar, Users,
   Wallet, Check, CheckCircle2, ChevronRight, Star,
   Shield, Clock, Utensils,
-  ShoppingBag, SlidersHorizontal
+  ShoppingBag, SlidersHorizontal, AlertTriangle
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
@@ -27,12 +27,21 @@ export default function TripResearch({ defaultTab = 'overview' }) {
   const [attractionFilter, setAttractionFilter] = useState('All');
   const [attractionSort, setAttractionSort] = useState('recommended');
 
-  if (!researchData || !budgetCalculations) {
+  if (!researchData) {
     return (
       <div className="page-content" style={{ paddingTop: 'calc(var(--header-height) + 40px)', textAlign: 'center' }}>
         <h2>No research loaded yet.</h2>
         <p style={{ color: 'var(--text-muted)', marginBottom: 20 }}>Please launch research from the Plan Trip page.</p>
         <Link to="/plan" className="btn btn-primary">Go to Trip Planner</Link>
+      </div>
+    );
+  }
+
+  if (!budgetCalculations) {
+    return (
+      <div className="page-content" style={{ paddingTop: 'calc(var(--header-height) + 40px)', textAlign: 'center' }}>
+        <h2>Recalculating…</h2>
+        <p style={{ color: 'var(--text-muted)', marginBottom: 20 }}>Updating budget calculations for your trip duration.</p>
       </div>
     );
   }
@@ -61,6 +70,25 @@ export default function TripResearch({ defaultTab = 'overview' }) {
 
   return (
     <div className="page-content" style={{ paddingTop: 'calc(var(--header-height) + 20px)', paddingBottom: 80, maxWidth: 1240 }}>
+      {/* Duration Clamped Warning */}
+      {researchData.durationWasClamped && (
+        <div style={{
+          background: 'rgba(245, 158, 11, 0.15)',
+          border: '1px solid rgba(245, 158, 11, 0.4)',
+          color: '#fbbf24',
+          padding: '12px 18px',
+          borderRadius: 12,
+          fontSize: 13,
+          marginBottom: 16,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10
+        }}>
+          <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+          <span>Trip duration exceeds the 30-day limit and has been capped at 30 days.</span>
+        </div>
+      )}
+
       {/* Route Header Banner */}
       <div style={{
         background: 'linear-gradient(135deg, #0B132B 0%, #111E38 55%, #0369A1 100%)',
