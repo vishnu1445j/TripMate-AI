@@ -144,11 +144,11 @@ export default function TripResearch({ defaultTab = 'overview' }) {
           </div>
         </div>
 
-        {/* Source transparency disclaimer badge */}
+        {/* Data transparency disclaimer badge */}
         <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, fontSize: 12, color: '#94a3b8' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <Shield size={14} color="#38bdf8" />
-            <span><strong>Source Transparency:</strong> Real-time aggregator indexes & IRCTC/RedBus schedules. Last checked today.</span>
+            <span><strong>Data Transparency:</strong> Estimated · verify before booking</span>
           </div>
           <div style={{ fontStyle: 'italic', color: '#cbd5e1' }}>
             *Prices and availability can change at booking time.
@@ -401,7 +401,7 @@ export default function TripResearch({ defaultTab = 'overview' }) {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {[
               { id: 'All', label: 'All Modes', count: researchData.transportOptions.length },
-              { id: 'bus', label: '🚌 Buses (Live Schedules)', count: researchData.transportOptions.filter(t => t.category === 'bus').length },
+              { id: 'bus', label: '🚌 Buses (Estimated)', count: researchData.transportOptions.filter(t => t.category === 'bus').length },
               { id: 'train', label: '🚆 Trains (IRCTC)', count: researchData.transportOptions.filter(t => t.category === 'train').length },
               { id: 'flight', label: '✈ Flights (Airways)', count: researchData.transportOptions.filter(t => t.category === 'flight').length },
               { id: 'car', label: '🚢 Sea Ferry & Cab', count: researchData.transportOptions.filter(t => t.category === 'car').length },
@@ -497,11 +497,11 @@ export default function TripResearch({ defaultTab = 'overview' }) {
                         </div>
                       </div>
 
-                      {/* Live Schedule Header */}
+                      {/* Schedule Status Header */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, fontSize: 11, color: 'var(--text-muted)' }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                          <span style={{ width: 7, height: 7, borderRadius: '50%', background: opt.isLive ? '#10b981' : '#f59e0b', display: 'inline-block' }}></span>
-                          {opt.isLive ? `Live Schedule · Updated ${opt.lastUpdated || 'recently'}` : 'Estimated Schedule'}
+                          <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#f59e0b', display: 'inline-block' }}></span>
+                          Estimated Schedule · Verify before booking
                         </span>
                         <span>{opt.source}</span>
                       </div>

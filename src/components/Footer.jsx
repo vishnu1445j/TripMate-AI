@@ -63,7 +63,7 @@ export default function Footer() {
             </div>
             <div className="brand-tagline" style={{ color: '#94A3B8', fontSize: 13 }}>Autonomous Travel Dispatch & Multi-Currency Ledger</div>
             <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', lineHeight: 1.7, marginBottom: 24, maxWidth: 280 }}>
-              Curated expeditions, precision multi-currency travel ledgers, and real-time AI recommendations.
+              Curated expeditions, precision multi-currency travel ledgers, and intelligent AI recommendations.
             </p>
             <div style={{ display: 'flex', gap: 10 }}>
               {socialIcons.map((item, i) => (

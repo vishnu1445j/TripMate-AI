@@ -89,14 +89,14 @@ export function LoginPage() {
           </h2>
 
           <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.7, marginBottom: 36 }}>
-            AI-powered travel research, real-time cloud expense synchronization, and intelligent ledger management.
+            AI-powered travel research, cloud expense synchronization, and intelligent ledger management.
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {[
-              { icon: '✨', title: 'Live AI Research', desc: 'Flights, trains, buses, and boutique stays' },
+              { icon: '✨', title: 'Smart AI Research', desc: 'Flights, trains, buses, and boutique stays' },
               { icon: '☁️', title: 'Cloud Data Storage', desc: 'Securely sync your itineraries & expenses anywhere' },
-              { icon: '💳', title: 'Ledger Clarity', desc: 'Real-time multi-category budget tracking & buffer alerts' }
+              { icon: '💳', title: 'Ledger Clarity', desc: 'Multi-category budget tracking & buffer alerts' }
             ].map(f => (
               <div key={f.title} style={{
                 display: 'flex', alignItems: 'center', gap: 14,

@@ -32,7 +32,7 @@ const features = [
   {
     icon: TrendingDown,
     title: 'Budget Optimization',
-    desc: 'Receive real-time AI suggestions to cut costs without sacrificing experience quality.',
+    desc: 'Receive instant AI suggestions to cut costs without sacrificing experience quality.',
     color: '#EF4444'
   },
   {
@@ -98,7 +98,7 @@ export default function LandingPage() {
                 </span>
               </h1>
               <p style={{ fontSize: 17, lineHeight: 1.7, color: 'var(--text-secondary)', marginBottom: 32, maxWidth: 480 }}>
-                Plan expeditions, estimate precise multi-currency travel ledgers, and harness real-time AI recommendations — turning wanderlust into friction-free, perfectly budgeted journeys.
+                Plan expeditions, estimate precise multi-currency travel ledgers, and harness intelligent AI recommendations — turning wanderlust into friction-free, perfectly budgeted journeys.
               </p>
               <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
                 <Link to="/plan" className="btn btn-primary btn-lg" style={{ textDecoration: 'none' }}>
@@ -213,7 +213,7 @@ export default function LandingPage() {
             <div className="section-eyebrow">Everything You Need</div>
             <h2 className="section-title">A smarter way to travel</h2>
             <p className="section-desc" style={{ margin: '0 auto' }}>
-              From AI-powered planning to real-time expense tracking — TripMate AI is your complete travel finance companion.
+              From AI-powered planning to active expense tracking — TripMate AI is your complete travel finance companion.
             </p>
           </div>
           <div className="features-grid">

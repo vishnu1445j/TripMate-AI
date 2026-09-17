@@ -173,13 +173,13 @@ export default function TripPlanner() {
       {/* Header */}
       <div style={{ marginBottom: 28, textAlign: 'center' }}>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 14px', background: 'var(--primary-light)', borderRadius: 999, fontSize: 13, fontWeight: 700, color: 'var(--primary)', marginBottom: 12 }}>
-          <Sparkles size={14} /> AI-Powered Live Travel Research Engine
+          <Sparkles size={14} /> AI-Powered Travel Research Engine
         </div>
         <h1 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 'clamp(24px, 3.5vw, 34px)', fontWeight: 800, margin: '0 0 8px 0', letterSpacing: '-0.02em' }}>
           Plan & Research Your Next Trip
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: 15, maxWidth: 640, margin: '0 auto' }}>
-          TripMate AI generates real-time transit options, verified hotel areas, authentic regional cuisines, and custom hour-by-hour itineraries tailored strictly to your route.
+          TripMate AI generates estimated transit options, curated hotel areas, authentic regional cuisines, and custom hour-by-hour itineraries tailored strictly to your route.
         </p>
       </div>
 

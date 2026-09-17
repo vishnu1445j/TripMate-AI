@@ -731,7 +731,7 @@ export function AppProvider({ children }) {
       const bus = trans.find(t => t.category === 'bus');
       reply = `🚆 **Transit Comparison for ${fromCity} ➔ ${dest}:**\n\n• **Fastest**: ${flight?.provider || 'Flight'} (${flight?.duration || 'N/A'}) — ₹${flight?.totalPrice || 0} total.\n• **Most Economical Rail**: ${train?.provider || 'Train'} (${train?.duration || 'N/A'}) — ₹${train?.totalPrice || 0} total.\n• **AC Sleeper Road**: ${bus?.provider || 'Bus'} (${bus?.duration || 'N/A'}) — ₹${bus?.totalPrice || 0} total.\n\nYou can select any option in the **Transport** tab!`;
     } else {
-      reply = `I have researched your trip from **${fromCity}** to **${dest}**! You can customize your **Transport, Hotel Stays, Regional Dining, and Sightseeing** options, and I will continuously keep your itinerary and budget synchronized in real-time.`;
+      reply = `I have researched your trip from **${fromCity}** to **${dest}**! You can customize your **Transport, Hotel Stays, Regional Dining, and Sightseeing** options, and I will continuously keep your itinerary and budget synchronized.`;
     }
 
     showToast('AI Advisor updated your plan!', 'success');

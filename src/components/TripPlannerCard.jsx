@@ -355,9 +355,9 @@ export default function TripPlannerCard() {
 
       {activeTab === 2 && (
         <div style={{ textAlign: 'center', padding: '24px 16px' }}>
-          <h4>Real-Time Expense Tracking</h4>
+          <h4>Instant Expense Tracking</h4>
           <p style={{ color: 'var(--text-muted)', fontSize: 14, maxWidth: 480, margin: '0 auto 16px auto' }}>
-            Log and sync your transportation, food, and shopping receipts in real-time.
+            Log and sync your transportation, food, and shopping receipts instantly.
           </p>
           <Link to="/expenses" className="btn btn-primary" style={{ textDecoration: 'none' }}>
             Go to Expenses Tracker
