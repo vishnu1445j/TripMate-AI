@@ -156,6 +156,28 @@ export default function TripResearch({ defaultTab = 'overview' }) {
         </div>
       </div>
 
+      {/* Uncurated Destination Banner */}
+      {researchData.isCurated === false && (
+        <div style={{
+          background: 'rgba(234, 179, 8, 0.12)',
+          border: '1px solid rgba(234, 179, 8, 0.35)',
+          color: '#eab308',
+          padding: '14px 20px',
+          borderRadius: 14,
+          fontSize: 14,
+          marginBottom: 20,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+          lineHeight: 1.5
+        }}>
+          <AlertTriangle size={20} style={{ flexShrink: 0, color: '#eab308' }} />
+          <span>
+            We don't have detailed local data for {destination} yet. These are rough estimates to help you budget — please verify specifics before booking.
+          </span>
+        </div>
+      )}
+
       {/* Navigation Tabs Bar */}
       <div style={{
         display: 'flex',

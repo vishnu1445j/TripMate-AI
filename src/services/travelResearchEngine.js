@@ -765,45 +765,46 @@ function buildDynamicDestinationProfile(cityName) {
   return {
     name: c,
     state: `${c}, India`,
+    // Transit hubs are null for uncurated cities to avoid fabricated codes
     transitHubs: {
-      airport: `${c} Airport (${c.slice(0, 3).toUpperCase()})`,
-      railway: `${c} Central Junction`,
-      busTerminus: `${c} Central Bus Stand`
+      airport: null,
+      railway: null,
+      busTerminus: null
     },
     hotelAreas: [
       {
         id: `area-${c.toLowerCase()}-center`,
-        name: `${c} City Center & Commercial Zone`,
+        name: 'City Center & Commercial Zone',
         region: 'Central',
         vibe: 'Prime, Dining & Shopping Hub',
-        description: `Central district of ${c} with immediate access to prime eateries, shopping avenues, and transit hubs.`,
-        distanceToAttractions: 'Close to major municipal monuments and transit stations.',
+        description: `Central district of ${c} with immediate access to prime eateries, shopping avenues, and transit options.`,
+        distanceToAttractions: 'Close to central monuments and commercial areas.',
         priceRange: '₹1,500 – ₹5,000/night',
         bestFor: 'All travelers, business & leisure getaways',
         rating: 4.7,
         safetyScore: 'High',
-        topSpot: `${c} Main Promenade`,
+        topSpot: 'City Center Promenade',
         recommendedStay: `Top pick for first-time visitors in ${c}`
       },
       {
         id: `area-${c.toLowerCase()}-heritage`,
-        name: `${c} Heritage & Historic Quarter`,
+        name: 'Historic & Old Town Quarter',
         region: 'Old Town',
         vibe: 'Historic, Traditional Markets & Architecture',
-        description: `Authentic historic quarter of ${c} packed with traditional bazaars, regional foods, and heritage architecture.`,
-        distanceToAttractions: 'Walking distance to historic temples and city landmarks.',
+        description: `Historic quarter of ${c} packed with traditional bazaars, regional foods, and local architecture.`,
+        distanceToAttractions: 'Walking distance to historic sights and local markets.',
         priceRange: '₹1,200 – ₹4,000/night',
         bestFor: 'Cultural travelers, foodies, photography enthusiasts',
         rating: 4.6,
         safetyScore: 'High',
-        topSpot: `${c} Old Bazaar & Clock Tower`,
-        recommendedStay: `Authentic regional feel and traditional flavors`
+        topSpot: 'Old Bazaar',
+        recommendedStay: 'Authentic regional feel and traditional flavors'
       }
     ],
     hotels: [
       {
         id: `h-${c.toLowerCase()}-1`,
-        name: `The Grand ${c} Palace Hotel`,
+        name: 'Mid-range hotel (typical)',
         area: `${c} City Center`,
         category: 'Standard',
         rating: 4.7,
@@ -816,13 +817,13 @@ function buildDynamicDestinationProfile(cityName) {
         amenities: ['Complimentary Breakfast', 'Swimming Pool', 'High-Speed WiFi', 'AC', '24/7 Room Service'],
         source: 'Estimated from typical rates',
         bookingBadge: 'Free Cancellation & Breakfast Included',
-        matchReason: `Top rated comfort in prime ${c} location`,
-        pros: 'Central location, delicious buffet breakfast, spacious rooms',
-        cons: 'Advance reservation recommended on weekends'
+        matchReason: `Estimated typical mid-range hotel accommodation in ${c}`,
+        pros: 'Central location, comfortable rooms, standard amenities',
+        cons: 'Advance reservation recommended on peak dates'
       },
       {
         id: `h-${c.toLowerCase()}-2`,
-        name: `${c} Heritage Residency`,
+        name: 'Budget hotel (typical)',
         area: `${c} Heritage Quarter`,
         category: 'Budget',
         rating: 4.5,
@@ -835,15 +836,15 @@ function buildDynamicDestinationProfile(cityName) {
         amenities: ['Free WiFi', 'AC', 'Pure Veg Dining', 'Travel Desk'],
         source: 'Estimated from typical rates',
         bookingBadge: 'Best Value Stay',
-        matchReason: `Authentic stay near ${c} historic quarter`,
-        pros: 'Pocket-friendly rates, friendly staff, close to local markets',
+        matchReason: `Estimated typical budget stay in ${c}`,
+        pros: 'Pocket-friendly rates, close to local transit and markets',
         cons: 'Standard amenities suitable for active explorers'
       }
     ],
     attractions: [
       {
         id: `att-${c.toLowerCase()}-1`,
-        name: `${c} Grand Heritage Monument & Viewpoint`,
+        name: 'Central heritage site',
         category: 'Heritage & Landmarks',
         image: 'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?w=600&q=80',
         rating: 4.8,
@@ -854,14 +855,14 @@ function buildDynamicDestinationProfile(cityName) {
         bestTimeToVisit: '16:30 – 18:30 PM (Sunset)',
         distanceFromCenter: '1.5 km',
         timings: '09:00 AM – 06:30 PM',
-        description: `The premier historic landmark of ${c}, featuring timeless architectural design, historic courtyards, and panoramic city vistas.`,
-        tips: 'Visit during early evening hours for cooler breezes and golden hour photographs.',
+        description: `Prominent heritage sight and viewpoint in ${c} area with scenic views.`,
+        tips: 'Visit during early evening hours for cooler breezes and golden hour views.',
         aiRecommended: true,
         budgetLevel: 'Budget (₹25)'
       },
       {
         id: `att-${c.toLowerCase()}-2`,
-        name: `${c} Nature Lake & Promenade Park`,
+        name: 'Local park & walking area',
         category: 'Nature & Parks',
         image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600&q=80',
         rating: 4.7,
@@ -872,14 +873,14 @@ function buildDynamicDestinationProfile(cityName) {
         bestTimeToVisit: '07:00 – 09:30 AM or 17:00 – 19:30 PM',
         distanceFromCenter: '2.8 km',
         timings: '06:00 AM – 08:00 PM',
-        description: `Picturesque lakeside gardens in ${c}, offering walking promenades, boating facilities, and shaded greenery.`,
-        tips: 'Enjoy morning walks and local street snacks near the park entrance.',
+        description: `Lakeside or municipal park area in ${c} offering walking trails and green spaces.`,
+        tips: 'Enjoy morning walks and open outdoor space.',
         aiRecommended: true,
         budgetLevel: 'Budget (₹10)'
       },
       {
         id: `att-${c.toLowerCase()}-3`,
-        name: `${c} Traditional Crafts & Spices Market`,
+        name: 'Local market & bazaar',
         category: 'Markets & Culture',
         image: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600&q=80',
         rating: 4.6,
@@ -890,7 +891,7 @@ function buildDynamicDestinationProfile(cityName) {
         bestTimeToVisit: '16:00 – 20:30 PM',
         distanceFromCenter: 'City Center',
         timings: '10:30 AM – 09:30 PM',
-        description: `Bustling regional marketplace offering authentic handcrafted souvenirs, regional textile weaves, local spices, and traditional sweets of ${c}.`,
+        description: `Regional marketplace featuring local crafts, foods, and produce in ${c}.`,
         tips: 'Polite bargaining is customary for handicrafts and garments.',
         aiRecommended: true,
         budgetLevel: 'Free Entry'
@@ -923,7 +924,8 @@ function buildDynamicDestinationProfile(cityName) {
     localTransport: [
       {
         id: `loc-${c.toLowerCase()}-auto`,
-        type: `${c} Auto-Rickshaw Sightseeing Pass`,
+        // Generic label instead of fabricated pass name
+        type: 'Auto-Rickshaw Sightseeing (typical)',
         dailyCost: 500,
         fuelCostPerDay: 0,
         totalCostForTrip: 500,
@@ -1690,6 +1692,8 @@ export function generateTripResearch(params = {}) {
       style,
       interests: params.interests || ['Beaches', 'Forts & History', 'Food & Cafes']
     },
+    // True only if destination has hand-curated profile in DESTINATION_PROFILES
+    isCurated: Boolean(DESTINATION_PROFILES[destKey]),
     durationWasClamped,
     timestamp: new Date().toISOString(),
     // Data disclaimer: honest indication that prices are estimates and not live API quotes
