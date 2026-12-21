@@ -140,7 +140,7 @@ Darek phase na ante app chalti hovi joie.
 - Auth, trips, expenses, validation, error handling, automated tests.
 - *Puru kyare:* upar na bug 1, 5, 6, 10, 12, 15, 16 mate ek ek test chhe ane pass thay chhe.
 
-**Phase 2: Frontend no payo**
+**Phase 2: Frontend no payo** (puru, 21 Dec 2026)
 - Design tokens, components, layout, routing, login.
 - *Puru kyare:* signup, login, refresh, logout phone ane desktop banne par chale.
 
@@ -178,3 +178,4 @@ Asli ticket ke hotel booking, live bhada, payment, group ma kharcho vahechvo, mo
 
 - `npm run dev:all`: frontend, local database ane backend trane sathe chale. Database no data `server/.data` ma rahe chhe.
 - `npm run test:server`: backend na badha test.
+- `npm test`: frontend na test. `npm run typecheck`: TypeScript ni bhulo.

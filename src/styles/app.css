@@ -1,0 +1,94 @@
+/* Order matters: "legacy" holds the old screens' styles until they are rebuilt. */
+@layer theme, base, legacy, components, utilities;
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Five main colours: text, background, primary, secondary, accent. The rest support them. */
+:root {
+  --text: #0e2229;
+  --background: #f5f8f9;
+  --primary: #00637a;
+  --secondary: #dceff4;
+  --accent: #f2a31b;
+
+  --surface: #ffffff;
+  --muted: #4b6069;
+  --line: #d6e1e5;
+  --control: #7d929b; /* Field borders: at least 3:1 against the page */
+  --primary-strong: #004a5c;
+  --on-primary: #ffffff;
+  --danger: #b3261e;
+  --danger-soft: #fcebe9;
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --text: #e6f0f2;
+  --background: #0b161a;
+  --primary: #5cc3db;
+  --secondary: #16343d;
+  --accent: #ffbe4d;
+
+  --surface: #122128;
+  --muted: #a3b7be;
+  --line: #263a42;
+  --control: #6c828b;
+  --primary-strong: #8ad7e9;
+  --on-primary: #06222a;
+  --danger: #ff9c92;
+  --danger-soft: #3a1c1a;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-text: var(--text);
+  --color-background: var(--background);
+  --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-on-primary: var(--on-primary);
+  --color-secondary: var(--secondary);
+  --color-accent: var(--accent);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --font-heading: 'Anek Latin Variable', sans-serif;
+  --font-sans: 'Instrument Sans Variable', sans-serif;
+
+  --animate-grow: grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes grow {
+    from { transform: scaleX(0); }
+  }
+}
+
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--text);
+    font-family: 'Instrument Sans Variable', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 { text-wrap: balance; }
+  a, button { touch-action: manipulation; }
+  button:not(:disabled) { cursor: pointer; }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
