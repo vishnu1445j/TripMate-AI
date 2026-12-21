@@ -1,64 +1,81 @@
 # TripMate live karvani guide
 
-Be free service joie: **MongoDB Atlas** (database) ane **Render** (website ane server). Banne ma account tamare jate banavvu.
+Website ane API banne **Vercel** par chale chhe, database **MongoDB Atlas** par. Banne na free plan chale.
 
-Password, connection string ke API key koi ne moklavo nahi, chat ma pan nahi. E fakt Render na page par nakhvana chhe.
+Juni site je Vercel project ma chhe e j project vaparvano chhe, etle address e j rahe chhe. `main` branch ma push thata j Vercel navu version live kare chhe. Etle **pahela pagla 1 thi 3 karo, push chhelle.**
 
-## 1. Database: MongoDB Atlas
+Password, connection string ke API key koi ne moklavo nahi, chat ma pan nahi.
 
-1. https://cloud.mongodb.com par login karo.
-2. Navu **Free** cluster banavo. Region **Mumbai** ke **Singapore** lo.
-3. **Database user** banavo. Password "Autogenerate" thi lo ane sachavi rakho. Aa user ne fakt "Read and write to any database" ni chhut aapo.
-4. **Connect > Drivers** ma thi connection string copy karo. E `mongodb+srv://` thi sharu thay chhe.
-5. String ma be vastu badlo:
-   - `<db_password>` ni jagya e sacho password.
-   - `.net/` pachhi database nu naam `tripmate`. Udaharan: `...mongodb.net/tripmate?retryWrites=true`
-6. **Network Access** pagla 3 ma goothvashu, karan ke tyare Render na address male chhe.
+## 1. Database
 
-## 2. Code GitHub par
+1. https://vercel.com par tamaro project kholo.
+2. **Storage > Create Database > MongoDB Atlas** pasand karo ane sharato vanchi ne manjur karo.
+3. **Free** ($0) plan ane region **Mumbai** lo.
+4. Database ne aa project sathe jodo (**Connect Project**), ane **Production** par tick rakho.
 
-Render code GitHub ni `main` branch mathi le chhe. Etle `rebuild` branch `main` ma merge thayeli hovi joie.
+Atlas jate `MONGODB_URI` setting banave chhe. Password copy karvani jarur nathi.
 
-## 3. Website: Render
+Vercel nu address badlatu rahe chhe, etle Atlas badha address (`0.0.0.0/0`) ne aavva de chhe. Database fakt lamba, jate banela password thi surakshit chhe, etle e password kyay lakhvo nahi.
 
-1. https://render.com par GitHub thi login karo.
-2. **New > Blueprint** dabavo ane `TripMate-AI` repo pasand karo. Baki nu setup `render.yaml` mathi aave chhe.
-3. Render be value mangshe:
-   - `MONGODB_URI`: pagla 1 ni connection string.
-   - `GEMINI_API_KEY`: tamari Gemini key. AI na joitu hoy to khali rakho.
-4. Pehlo deploy kadach fail thashe, karan ke Atlas haji Render ne andar aava detu nathi. E barabar chhe.
-5. Render ma service kholo, **Connect > Outbound** ma je IP address dekhay te badha Atlas na **Network Access** ma umero. `0.0.0.0/0` na nakho: ena thi aakhi duniya database na darvaja sudhi pahonche chhe.
-6. Render ma **Manual Deploy > Deploy latest commit** dabavo.
+## 2. Settings
 
-`JWT_SECRET` Render jate banave chhe. Ene badalsho to badha loko logout thai jashe.
+Project ma **Settings > Environment Variables** kholo ane **Production** mate aa umero:
 
-## 4. Live thaya pachhi tapaso
+| Name | Value |
+|---|---|
+| `JWT_SECRET` | Niche nu command navi secret banavi ne clipboard ma muke chhe; sidhi paste karo |
+| `GEMINI_API_KEY` | Tamari Gemini key (`server/.env` ma chhe) |
+| `GMAIL_USER` | Je Gmail thi email moklva hoy te |
+| `GMAIL_APP_PASSWORD` | Pagla 3 no 16 akshar no password |
 
-- `https://TAMARU-NAAM.onrender.com/api/health` par `"status":"ok"` dekhavu joie.
+```powershell
+node -e "process.stdout.write(require('crypto').randomBytes(48).toString('hex'))" | Set-Clipboard
+```
+
+**Automatically expose System Environment Variables** par tick hovi joie. E na hoy to email ni link bani na shake.
+
+## 3. Forgot password mate Gmail
+
+Alag navu Gmail account vaparo to saru: loko ne enu address dekhay chhe, ane app password thi e account na badha email vanchi shakay chhe.
+
+1. E Gmail ma **2-Step Verification** chalu karo.
+2. https://myaccount.google.com/apppasswords par "TripMate" naam no app password banavo.
+3. E pagla 2 ma `GMAIL_APP_PASSWORD` ma nakho.
+
+Aa vagar pan site chale chhe; fakt Forgot password kahe chhe ke email set up nathi.
+
+## 4. Live karvu
+
+`rebuild` ne `main` ma merge kari push karo. Vercel ma **Deployments** par 1 thi 2 minute ma **Ready** dekhashe.
+
+## 5. Tapaso
+
+- `/api/health` par `"status":"ok"` dekhavu joie.
 - Navu account, ek trip ane ek expense banavo. Page refresh karo; badhu rahevu joie.
-- Mobile par pan kholi juo.
-- **Login limit:** server ek address parthi 15 minute ma 20 khota login sudhi j chalave chhe. Render ni vachche na proxy ni sankhya khoti hoy to badha visitors ek j address ganay. E `PROXY_HOPS` setting thi sudhre chhe (atyare 1). Live thaya pachhi aa ek var tapasvu jaruri chhe.
+- Forgot password thi email aave chhe ke nahi te juo.
+- Mobile par kholi juo.
 
-## 5. Free plan ni maryada
+Kai khotu lage to Vercel > **Deployments** ma juna version par **Instant Rollback** karo; juni site turant pachhi aave chhe.
 
-- **Render:** 15 minute koi na aave to server sui jay chhe. Pachhi pehla visitor ne lagbhag 1 minute rah jovi pade.
-- **Atlas:** 512 MB jagya. 30 divas koi vaprash na hoy to cluster pause thay chhe; Atlas par jai ne pachhu chalu karvu pade. Email 7 divas pahela aave chhe.
+## 6. Free plan ni maryada
+
+- **Vercel Hobby** fakt angat, non-commercial vaprash mate chhe. Kamani karvi hoy to Pro joie.
+- **Atlas:** 512 MB jagya. 30 divas koi vaprash na hoy to pause thay chhe; pahela email aave chhe.
 - **Gemini:** `gemini-helium` divas na 20 sawal. Pachhi backup models vaparay chhe.
-- **Open-Meteo** (weather ane city search): free service fakt non-commercial vaprash mate chhe.
-
-## 6. Pachhi thi ferfar
-
-`main` ma navu commit push thay etle Render jate navu version chadhave chhe. Navu version barabar sharu na thay to junu chalu rahe chhe.
+- **Gmail:** divas na lagbhag 500 email.
+- **Open-Meteo** (weather ane city search): fakt non-commercial vaprash mate free.
 
 ## Taklif aave to
 
+Vercel > project > **Logs** ma juo.
+
 | Shu dekhay | Shu karvu |
 |---|---|
-| Log ma `Cannot connect to MongoDB` | Atlas Network Access ma Render na IP chhe? Password sacho chhe? Cluster pause to nathi? |
-| Log ma `MONGODB_URI still contains a <placeholder>` | Connection string ma `<db_password>` badalvanu rahi gayu |
-| Log ma `The website is not built` | Render nu Build Command `render.yaml` pramane chhe ke nahi te juo |
-| AI kahe `AI is not set up` | Render > Environment ma `GEMINI_API_KEY` nakho |
+| `Server settings are not valid` | Je setting nu naam lakhyu hoy te pagla 2 ma tapaso, pachhi **Redeploy** |
+| `Cannot connect to MongoDB` | Atlas cluster pause to nathi? Network Access ma `0.0.0.0/0` chhe? |
+| `Emails are not set up` | Gmail ni be setting ane System Environment Variables tapaso, pachhi **Redeploy** |
+| `Gmail did not send` | App password khoto chhe ke kadhi nakhyo chhe. Navo banavo |
 
 ---
 
-Mahiti: [Render free plan](https://render.com/docs/free), [Render outbound IP](https://render.com/docs/outbound-ip-addresses), [Render Blueprint](https://render.com/docs/blueprint-spec), [Atlas pause](https://www.mongodb.com/docs/atlas/pause-terminate-cluster/)
+Mahiti: [Atlas ane Vercel](https://www.mongodb.com/docs/atlas/reference/partner-integrations/vercel/), [Vercel settings](https://vercel.com/docs/environment-variables/system-environment-variables), [Vercel limits](https://vercel.com/docs/functions/limitations)

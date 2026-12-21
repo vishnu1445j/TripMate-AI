@@ -199,7 +199,7 @@ test('an expense is deleted only after a second yes', async () => {
   expect(calls.some((call) => call.key.startsWith('DELETE'))).toBe(false);
   await userEvent.click(confirm.getByRole('button', { name: 'Delete' }));
   await screen.findByRole('heading', { name: 'No expenses yet' });
-  expect(screen.queryByRole('dialog')).toBeNull();
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
 test('filters narrow the list and its total', async () => {

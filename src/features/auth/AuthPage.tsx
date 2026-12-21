@@ -8,7 +8,7 @@ type AuthPageProps = {
   other: { question: string; label: string; to: string };
 };
 
-/** The frame that login and signup share. The link keeps ?next= so the user still lands where they wanted. */
+/** The frame that login, signup and the password pages share. The link keeps ?next= so the user still lands where they wanted. */
 export function AuthPage({ title, intro, children, other }: AuthPageProps) {
   const { search } = useLocation();
   return (

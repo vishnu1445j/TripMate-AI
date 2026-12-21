@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { promisify } from 'node:util';
@@ -9,17 +7,8 @@ import { parseEnv } from '../config/env.js';
 import { PASSWORD, startApi } from './helpers.js';
 
 let api;
-const webDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tripmate-web-'));
-before(async () => {
-  fs.writeFileSync(path.join(webDir, 'index.html'), '<h1>TripMate</h1>');
-  fs.mkdirSync(path.join(webDir, 'assets'));
-  fs.writeFileSync(path.join(webDir, 'assets/app-1.js'), 'go()');
-  api = await startApi({ limits: { apiLimit: 10_000, loginLimit: 3, webDir } });
-});
-after(async () => {
-  await api.stop();
-  fs.rmSync(webDir, { recursive: true });
-});
+before(async () => { api = await startApi({ limits: { apiLimit: 10_000, loginLimit: 3 } }); });
+after(() => api.stop());
 
 const goodEnv = { MONGODB_URI: 'mongodb://127.0.0.1/x', JWT_SECRET: 'x'.repeat(32) };
 
@@ -56,24 +45,6 @@ test('only this website can change things from a browser', async () => {
   const read = await user.get('/trips', { Origin: 'https://evil.example' });
   assert.equal(read.headers.get('access-control-allow-origin'), null); // The browser hides the answer.
   assert.equal(await logout(api.origin), 204);
-});
-
-test('the built website is served next to the API', async () => {
-  const get = async (page) => {
-    const res = await fetch(api.origin + page);
-    return [res.status, res.headers.get('cache-control'), await res.text(), res.headers];
-  };
-  for (const page of ['/', '/trips/123/plan']) {
-    const [status, cache, text, headers] = await get(page);
-    assert.deepEqual([status, cache, text], [200, 'no-cache', '<h1>TripMate</h1>']);
-    assert.match(headers.get('content-security-policy'), /script-src 'self'/);
-  }
-  const [status, cache, text] = await get('/assets/app-1.js');
-  assert.deepEqual([status, text], [200, 'go()']);
-  assert.match(cache, /immutable/);
-  assert.equal((await get('/assets/old.js'))[0], 404); // Never a page in place of a script.
-  assert.equal(JSON.parse((await get('/api/nothing-here'))[2]).message, 'This address does not exist.');
-  assert.ok(!(await get('/..%2f.env'))[2].includes('SECRET'));
 });
 
 test('page loads without a session never use up login attempts, wrong passwords do', async () => {

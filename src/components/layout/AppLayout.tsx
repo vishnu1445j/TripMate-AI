@@ -1,4 +1,4 @@
-import { ChartColumn, LogOut, Map, Moon, Plus, ReceiptIndianRupee, Sun, UserRound } from 'lucide-react';
+import { ChartColumn, House, LogOut, Map, Moon, Plus, ReceiptIndianRupee, Sun, UserRound } from 'lucide-react';
 import { Fragment } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { ButtonLink } from '@/components/ui/Button';
@@ -11,11 +11,15 @@ import { cn } from '@/lib/cn';
 import { useTheme } from '@/lib/theme';
 
 const LINKS = [
+  // On phones the house is at the top: the bar at the bottom is full.
+  { to: '/', label: 'Home', icon: House, desktopOnly: true },
   { to: '/trips', label: 'Trips', icon: Map },
   { to: '/expenses', label: 'Expenses', icon: ReceiptIndianRupee },
   { to: '/reports', label: 'Reports', icon: ChartColumn },
   { to: '/profile', label: 'Profile', icon: UserRound },
 ];
+
+const PHONE_LINKS_BEFORE_PLUS = 3; // Home (hidden), Trips and Expenses.
 
 const iconButton = 'grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-secondary hover:text-text';
 
@@ -60,7 +64,8 @@ export function AppLayout() {
       </a>
 
       <header className="flex items-center gap-1 px-5 pt-3 lg:hidden">
-        <div className="mr-auto"><Logo to="/trips" /></div>
+        <div className="mr-auto"><Logo /></div>
+        <Link to="/" aria-label="Home" className={iconButton}><House size={20} aria-hidden="true" /></Link>
         <ThemeButton />
         {signOutButton}
       </header>
@@ -73,7 +78,7 @@ export function AppLayout() {
         )}
       >
         <div className="mb-6 hidden px-2 lg:block">
-          <Logo to="/trips" />
+          <Logo />
         </div>
         <ButtonLink {...addExpense} className="mb-4 hidden lg:inline-flex">
           <Plus size={20} aria-hidden="true" />
@@ -81,9 +86,9 @@ export function AppLayout() {
         </ButtonLink>
         <nav aria-label="Main">
           <ul className="grid grid-cols-5 lg:grid-cols-1 lg:gap-1">
-            {LINKS.map(({ to, label, icon: Icon }, index) => (
+            {LINKS.map(({ to, label, icon: Icon, desktopOnly }, index) => (
               <Fragment key={to}>
-                {index === 2 && (
+                {index === PHONE_LINKS_BEFORE_PLUS && (
                   // In the middle on phones, where the thumb is.
                   <li className="grid place-items-center lg:hidden">
                     <Link
@@ -95,7 +100,7 @@ export function AppLayout() {
                     </Link>
                   </li>
                 )}
-                <li>
+                <li className={cn(desktopOnly && 'max-lg:hidden')}>
                   <NavLink
                     to={to}
                     className={({ isActive }) =>

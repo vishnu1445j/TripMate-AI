@@ -28,6 +28,7 @@ Everything works without keys. These settings in `server/.env` add more:
 | Setting | What it adds |
 |---|---|
 | `GEMINI_API_KEY` | The AI day plan and the assistant |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Real "Forgot password" emails. Without them the link is shown in the terminal |
 | `SERPAPI_KEY` | Flight and hotel prices inside the app |
 | `RAILCORE_KEY` | Trains with their fares inside the app |
 
@@ -41,13 +42,12 @@ Everything works without keys. These settings in `server/.env` add more:
 | `npm run typecheck` | TypeScript check |
 | `npm run lint` | Finds common mistakes |
 | `npm run build` | Builds the website into `dist` |
-| `npm start` | Runs the server. With `NODE_ENV=production` it also serves `dist` |
 
 ## How it is built
 
 - `src`: the website. React, TypeScript, Vite and Tailwind CSS. One folder for each feature in `src/features`.
 - `server`: the API. Express, MongoDB with Mongoose, and Zod for checking input.
-- In production one server gives both, so there is one address and no cross-site setup.
+- Online both run on Vercel at one address: the website as files, the API as one function (`api/index.js`). `vercel.json` has the settings.
 
 To put it online, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (in Gujarati, written in Latin letters).
 

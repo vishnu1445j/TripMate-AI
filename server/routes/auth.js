@@ -3,7 +3,7 @@ import { validate } from '../middleware/validate.js';
 import * as schemas from '../schemas/auth.js';
 import * as users from '../services/users.js';
 
-export function authRoutes({ auth, loginLimiter }) {
+export function authRoutes({ auth, loginLimiter, resetLimiters, passwordReset }) {
   const router = Router();
 
   router.post('/register', loginLimiter, validate({ body: schemas.registerBody }), async (req, res) => {
@@ -21,6 +21,17 @@ export function authRoutes({ auth, loginLimiter }) {
   router.post('/logout', (req, res) => {
     auth.endSession(res);
     res.status(204).end();
+  });
+
+  router.post('/forgot-password', resetLimiters, validate({ body: schemas.forgotPasswordBody }), async (req, res) => {
+    await passwordReset.sendLink(req.valid.body.email);
+    res.status(204).end();
+  });
+
+  router.post('/reset-password', loginLimiter, validate({ body: schemas.resetPasswordBody }), async (req, res) => {
+    const user = await passwordReset.setPassword(req.valid.body.token, req.valid.body.password);
+    auth.startSession(res, user);
+    res.json({ user });
   });
 
   router.get('/me', auth.requireUser, (req, res) => {

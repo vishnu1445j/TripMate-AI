@@ -73,6 +73,14 @@ export const routes: RouteObject[] = [
     children: [
       page('/', async () => (await import('@/features/landing/LandingPage')).LandingPage),
       guestRoutes,
+      {
+        // Also for someone who is still signed in on this device.
+        element: <AuthLayout />,
+        children: [
+          page('/forgot-password', async () => (await import('@/features/auth/ForgotPasswordPage')).ForgotPasswordPage),
+          page('/reset-password', async () => (await import('@/features/auth/ResetPasswordPage')).ResetPasswordPage),
+        ],
+      },
       appRoutes,
       redirect('/dashboard', '/trips'),
       redirect('/history', '/trips'),

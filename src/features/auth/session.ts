@@ -51,6 +51,11 @@ function useStartSession<Input>(path: string) {
 export const useLogin = () => useStartSession<Credentials>('/auth/login');
 export const useSignup = () => useStartSession<Credentials & { name: string }>('/auth/register');
 
+export const useResetPassword = () => useStartSession<{ token: string; password: string }>('/auth/reset-password');
+
+export const useForgotPassword = () =>
+  useMutation({ mutationFn: (input: { email: string }) => api('/auth/forgot-password', { method: 'POST', body: input }) });
+
 export function useSignOut() {
   const client = useQueryClient();
   return useMutation({

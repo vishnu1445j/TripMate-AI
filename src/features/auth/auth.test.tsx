@@ -1,6 +1,7 @@
-import { screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
+import { routes } from '@/app/router';
 import { api } from '@/lib/api';
 import { mockApi, openApp } from '@/test/utils';
 import { GuestOnly, RequireAuth } from './guards';
@@ -113,4 +114,40 @@ test('?next= can only open pages of this app', () => {
   for (const bad of [null, '', 'https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)']) {
     expect(safeNext(bad)).toBe('/trips');
   }
+});
+
+test('a forgotten password: ask for the link', async () => {
+  const calls = mockApi({ 'GET /auth/me': [401], 'POST /auth/forgot-password': [204] });
+  openApp(routes, '/login?next=%2Freports');
+  await userEvent.click(await screen.findByRole('link', { name: 'Forgot password?' }));
+  await userEvent.type(await screen.findByLabelText('Email'), 'asha@example.com{Enter}');
+  await screen.findByText(/If asha@example.com has an account/);
+  expect(calls.at(-1)?.body).toEqual({ email: 'asha@example.com' });
+  screen.getByRole('button', { name: 'Send it again' });
+});
+
+test('the link from the email sets the password and opens the trips', async () => {
+  let status = 200;
+  const calls = mockApi({
+    'GET /auth/me': [401],
+    'POST /auth/reset-password': () => (status === 200 ? [200, { user }] : [400, { message: 'Old.', errors: { token: 'Old.' } }]),
+    'GET /trips': [200, { trips: [] }],
+    'GET /expenses': [200, { expenses: [] }],
+  });
+  const save = async () => {
+    await userEvent.type(await screen.findByLabelText('New password'), 'new-secret-1');
+    await userEvent.click(screen.getByRole('button', { name: 'Save password' }));
+  };
+  const { router } = openApp(routes, '/reset-password#the-token');
+  await save();
+  await screen.findAllByRole('button', { name: 'Sign out' });
+  expect(router.state.location).toMatchObject({ pathname: '/trips', hash: '' });
+  expect(calls.find(({ key }) => key.includes('reset'))?.body).toEqual({ token: 'the-token', password: 'new-secret-1' });
+  expect(screen.getAllByRole('link', { name: 'Home' })[0]!.getAttribute('href')).toBe('/');
+
+  cleanup();
+  status = 400;
+  openApp(routes, '/reset-password#old');
+  await save();
+  await screen.findByRole('link', { name: 'Send a new link' });
 });

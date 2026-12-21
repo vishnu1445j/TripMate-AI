@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Notice } from '@/components/ui/Notice';
 import { PasswordField, TextField } from '@/components/ui/Field';
@@ -11,7 +11,7 @@ import { useLogin } from './session';
 
 export function LoginPage() {
   const login = useLogin();
-  const { state } = useLocation();
+  const { state, search } = useLocation();
   const { register, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
@@ -44,6 +44,12 @@ export function LoginPage() {
           error={errors.password?.message}
           {...register('password')}
         />
+        <Link
+          to={`/forgot-password${search}`}
+          className="-my-2.5 inline-block justify-self-start py-2.5 font-semibold text-primary underline underline-offset-4 hover:text-primary-strong"
+        >
+          Forgot password?
+        </Link>
         {errors.root && <Notice tone="danger">{errors.root.message}</Notice>}
         <Button type="submit" loading={formState.isSubmitting}>Log in</Button>
       </form>

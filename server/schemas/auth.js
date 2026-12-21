@@ -19,6 +19,8 @@ const currentPassword = z.string({ error: 'Password is required.' }).min(1, 'Pas
 export const registerBody = z.object({ name: text('Name', 80), email, password: newPassword });
 export const loginBody = z.object({ email, password: currentPassword });
 export const deleteAccountBody = z.object({ password: currentPassword });
+export const forgotPasswordBody = z.object({ email });
+export const resetPasswordBody = z.object({ token: z.string().min(1).max(1000), password: newPassword });
 export const changePasswordBody = z.object({ currentPassword, newPassword });
 
 export const profileBody = z

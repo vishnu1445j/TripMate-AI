@@ -13,6 +13,9 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Enter your password.'),
 });
 
+export const forgotSchema = z.object({ email });
+export const resetSchema = z.object({ password: newPasswordField });
+
 export const signupSchema = z.object({
   name: nameField,
   email,

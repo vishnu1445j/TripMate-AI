@@ -29,8 +29,12 @@ const envSchema = z.object({
   SERPAPI_KEY: z.string().trim().default(''),
   // Trains and their fares, through railcore.tech. Without it people get an estimate and a link.
   RAILCORE_KEY: z.string().trim().default(''),
-  // How many proxies of the host are in front of this server. Too low: all visitors share one login limit.
-  PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(1),
+  // For "Forgot password" emails. Without them the link is shown in the terminal, in development only.
+  GMAIL_USER: z.string().trim().default(''),
+  GMAIL_APP_PASSWORD: z.string().default('').transform((value) => value.replace(/\s/g, '')), // Google shows it with spaces.
+  // The address of the website, for links in emails. Vercel gives the second one by itself.
+  APP_URL: z.union([z.literal(''), z.url()]).default(''),
+  VERCEL_PROJECT_PRODUCTION_URL: z.string().default(''),
 });
 
 export function parseEnv(source) {
@@ -39,7 +43,12 @@ export function parseEnv(source) {
     const lines = result.error.issues.map((issue) => `  - ${issue.path.join('.')} ${issue.message}`);
     throw new Error(`Server settings are not valid. Check server/.env:\n${lines.join('\n')}`);
   }
-  return { ...result.data, isProd: result.data.NODE_ENV === 'production' };
+  const { data } = result;
+  const isProd = data.NODE_ENV === 'production';
+  // Never taken from a request: then someone could have a link to their own website emailed.
+  const vercelUrl = data.VERCEL_PROJECT_PRODUCTION_URL && `https://${data.VERCEL_PROJECT_PRODUCTION_URL}`;
+  const appUrl = (data.APP_URL || vercelUrl || (isProd ? '' : 'http://localhost:5173')).replace(/\/$/, '');
+  return { ...data, isProd, appUrl };
 }
 
 export function loadEnv() {
