@@ -55,11 +55,54 @@ export default function Sidebar() {
 
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         {/* Logo & Mobile Close Header */}
-        <div className="sidebar-logo">
-          <div className="logo-icon">✈</div>
+        <div className="sidebar-logo" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div
+            style={{
+              width: '32px',
+              height: '32px',
+              borderRadius: '9px',
+              background: 'var(--tm-teal-accent, #0E6B5C)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#FFFFFF',
+              flexShrink: 0,
+            }}
+          >
+            <PlaneTakeoff size={18} strokeWidth={2.3} />
+          </div>
           <div>
-            <div className="logo-text">TripMate <span>AI</span></div>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 500 }}>Plan Smart. Travel More.</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+              <span
+                style={{
+                  fontFamily: 'var(--font-heading, "Bricolage Grotesque", sans-serif)',
+                  fontWeight: 800,
+                  fontSize: '1.15rem',
+                  letterSpacing: '-0.03em',
+                  color: 'var(--tm-ink, #0F1F1C)',
+                  lineHeight: 1,
+                }}
+              >
+                TripMate
+              </span>
+              <span
+                style={{
+                  fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                  fontSize: '0.625rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  background: 'var(--tm-ink, #0F1F1C)',
+                  color: '#FFFFFF',
+                  padding: '1px 5px',
+                  borderRadius: '4px',
+                }}
+              >
+                AI
+              </span>
+            </div>
+            <div style={{ fontSize: '0.6875rem', color: 'var(--tm-muted, #2D3E3A)', fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)', textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: '2px' }}>
+              Travel Ledger
+            </div>
           </div>
           <button
             type="button"

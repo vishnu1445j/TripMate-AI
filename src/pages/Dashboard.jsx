@@ -1,23 +1,56 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Map, Receipt, TrendingUp, TrendingDown, Sparkles,
-  PlaneTakeoff, Calendar, Users, Wallet, ArrowRight,
-  Target, Clock, CheckCircle, AlertCircle
+  Map,
+  Receipt,
+  TrendingDown,
+  Sparkles,
+  PlaneTakeoff,
+  Plane,
+  ArrowRight,
+  TrendingUp,
+  Calendar,
+  Users,
+  Compass,
+  CreditCard,
+  Building,
+  Utensils,
+  ShoppingBag,
+  Activity,
+  Layers
 } from 'lucide-react';
 import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell
 } from 'recharts';
 import { useApp } from '../context/AppContext';
+import { PageHeader, StatCard, Card, Button, BudgetBar } from '../components/ui';
 
+// Cohesive Boarding Pass & Ledger Palette for Categories
 const CATEGORY_COLORS = {
-  Transportation: '#2563EB',
-  Accommodation: '#7C3AED',
-  Food: '#D97706',
-  Activities: '#059669',
-  Shopping: '#DB2777',
-  Miscellaneous: '#6B7280',
+  Transportation: '#0E6B5C', // Teal accent
+  Accommodation: '#0B4A40', // Dark teal
+  Food: '#E8961E',          // Saffron highlight
+  Activities: '#2E9A86',    // Mid teal
+  Shopping: '#2D3E3A',      // Muted text
+  Miscellaneous: '#7D8E89', // Neutral border/slate
+};
+
+const CATEGORY_ICONS = {
+  Transportation: Plane,
+  Accommodation: Building,
+  Food: Utensils,
+  Activities: Activity,
+  Shopping: ShoppingBag,
+  Miscellaneous: Layers,
 };
 
 export default function Dashboard() {
@@ -27,14 +60,16 @@ export default function Dashboard() {
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
   const totalTrips = trips.length;
-  const completedTrips = trips.filter(t => t.status === 'completed');
+  const completedTrips = trips.filter((t) => t.status === 'completed');
   const totalSpending = completedTrips.reduce((acc, t) => acc + (t.actualCost || 0), 0);
-  const totalSaved = completedTrips.reduce((acc, t) => acc + Math.max(0, (t.budget || 0) - (t.actualCost || 0)), 0);
+  const totalSaved = completedTrips.reduce(
+    (acc, t) => acc + Math.max(0, (t.budget || 0) - (t.actualCost || 0)),
+    0
+  );
 
-  const activeTripExpenses = expenses.filter(e => e.tripId === activeTrip?.id);
+  const activeTripExpenses = expenses.filter((e) => e.tripId === activeTrip?.id);
   const spent = activeTripExpenses.reduce((a, e) => a + e.amount, 0);
   const remaining = (activeTrip?.budget || 0) - spent;
-  const spentPct = activeTrip ? Math.min(100, Math.round((spent / activeTrip.budget) * 100)) : 0;
 
   // Category breakdown for pie chart
   const catData = Object.entries(
@@ -47,234 +82,615 @@ export default function Dashboard() {
   const recentExpenses = activeTripExpenses.slice(0, 5);
 
   return (
-    <div className="page-content" style={{ paddingTop: 'calc(var(--header-height) + 24px)' }}>
-      {/* Header */}
-      <div className="page-header">
-        <h1 style={{ fontSize: 26 }}>{greeting} 👋, {user?.name?.split(' ')[0]}!</h1>
-        <p style={{ color: 'var(--text-muted)' }}>Ready to plan your next adventure?</p>
-      </div>
-
-      {/* Stats Grid */}
-      <div className="stats-grid" style={{ marginBottom: 24 }}>
-        {[
-          { label: 'Total Trips', value: totalTrips, icon: Map, color: 'var(--primary)', trend: '+2 this year', up: true },
-          { label: 'Active Trip', value: activeTrip ? activeTrip.destination : 'None', icon: PlaneTakeoff, color: '#10B981', trend: activeTrip ? `${Math.ceil((new Date(activeTrip.endDate) - new Date()) / 86400000)} days left` : 'Plan one!', up: true },
-          { label: 'Total Spending', value: `₹${totalSpending.toLocaleString('en-IN')}`, icon: Receipt, color: '#F59E0B', trend: 'Across all trips', up: null },
-          { label: 'Total Saved', value: `₹${totalSaved.toLocaleString('en-IN')}`, icon: TrendingDown, color: '#10B981', trend: 'vs estimated', up: true },
-        ].map(s => (
-          <div key={s.label} className="stat-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
-              <div className="stat-label">{s.label}</div>
-              <div style={{ width: 36, height: 36, borderRadius: 'var(--radius-md)', background: `${s.color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <s.icon size={18} color={s.color} />
-              </div>
-            </div>
-            <div className="stat-value" style={{ fontSize: typeof s.value === 'string' && s.value.length > 10 ? 20 : 28 }}>{s.value}</div>
-            <div className="stat-trend" style={{ color: s.up === true ? 'var(--success)' : s.up === false ? 'var(--danger)' : 'var(--text-muted)' }}>
-              {s.up === true && <TrendingUp size={13} />}
-              {s.up === false && <TrendingDown size={13} />}
-              {s.trend}
-            </div>
+    <div
+      className="page-content"
+      style={{
+        paddingTop: 'calc(var(--header-height, 72px) + 24px)',
+        paddingBottom: '48px',
+        maxWidth: '1240px',
+        margin: '0 auto',
+        paddingLeft: 'clamp(16px, 4vw, 32px)',
+        paddingRight: 'clamp(16px, 4vw, 32px)',
+        boxSizing: 'border-box',
+      }}
+    >
+      {/* Editorial Header */}
+      <PageHeader
+        eyebrow="EXPEDITION OVERVIEW · LEDGER INTELLIGENCE"
+        title={`${greeting}, ${user?.name?.split(' ')[0] || 'Traveler'}!`}
+        subtitle="Live tracking across your active expeditions, category budgets, and financial variances."
+        actions={
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <Button to="/plan" variant="primary" size="md" icon={PlaneTakeoff}>
+              Plan Trip
+            </Button>
+            <Button to="/expenses" variant="secondary" size="md" icon={Receipt}>
+              Log Expense
+            </Button>
           </div>
-        ))}
+        }
+      />
+
+      {/* 4 Stat Cards Grid with 1.6s Count-up */}
+      <div
+        className="stats-grid"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gap: '20px',
+          marginBottom: '28px',
+        }}
+      >
+        <StatCard
+          code="TRIP-CNT"
+          label="Total Expeditions"
+          value={totalTrips}
+          icon={Map}
+          trend="+2 planned this quarter"
+          trendUp={true}
+        />
+
+        <StatCard
+          code="ACTIVE-DEST"
+          label="Active Expedition"
+          value={activeTrip ? activeTrip.destination : 'None'}
+          icon={PlaneTakeoff}
+          trend={
+            activeTrip
+              ? `${Math.max(0, Math.ceil((new Date(activeTrip.endDate) - new Date()) / 86400000))} days remaining`
+              : 'Launch new trip'
+          }
+          trendUp={activeTrip ? true : null}
+        />
+
+        <StatCard
+          code="EXP-TOTAL"
+          label="Total Spending"
+          value={totalSpending}
+          isCurrency={true}
+          icon={Receipt}
+          trend="Settled across trips"
+          trendUp={null}
+        />
+
+        <StatCard
+          code="SAVINGS-EST"
+          label="Total Saved"
+          value={totalSaved}
+          isCurrency={true}
+          icon={TrendingDown}
+          trend="vs AI estimated ceiling"
+          trendUp={true}
+        />
       </div>
 
-      {/* Main Grid */}
-      <div className="dashboard-grid">
+      {/* Main Grid: Active Trip + Charts & Ledger */}
+      <div
+        className="dashboard-grid"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 540px), 1fr))',
+          gap: '24px',
+          alignItems: 'start',
+        }}
+      >
         {/* Left Column */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          {/* Active Trip Card */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          {/* Active Trip: Boarding-Pass Ledger Card */}
           {activeTrip ? (
-            <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-              <div style={{ position: 'relative' }}>
-                <img
-                  src={activeTrip.image || 'https://images.unsplash.com/photo-1614082242765-7c98ca0f3df3?w=800&q=70'}
-                  alt={activeTrip.destination}
-                  style={{ width: '100%', height: 160, objectFit: 'cover' }}
-                  onError={e => { e.target.style.background = 'linear-gradient(135deg, #1677FF, #0A4BA8)'; e.target.src = ''; }}
-                />
-                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, transparent, rgba(0,0,0,0.6))' }} />
-                <div style={{ position: 'absolute', top: 16, left: 16 }}>
-                  <span className="badge" style={{ background: 'rgba(255,255,255,0.15)', color: 'white', backdropFilter: 'blur(8px)' }}>
-                    ● Active Trip
+            <Card
+              variant="surface"
+              style={{
+                padding: '0',
+                overflow: 'hidden',
+                boxShadow: 'var(--shadow-card)',
+              }}
+            >
+              {/* Boarding-pass Header Strip */}
+              <div
+                style={{
+                  background: 'var(--tm-dark-bg, #0F1F1C)',
+                  color: '#FFFFFF',
+                  padding: '24px 24px 20px',
+                  position: 'relative',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '16px',
+                  }}
+                >
+                  <div
+                    style={{
+                      fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                      fontSize: '0.6875rem',
+                      letterSpacing: '0.12em',
+                      color: 'var(--tm-teal-soft, #DCEBE6)',
+                      fontWeight: 700,
+                    }}
+                  >
+                    ACTIVE BOARDING PASS · ROUTE
+                  </div>
+                  <span
+                    style={{
+                      background: 'rgba(14, 107, 92, 0.3)',
+                      color: 'var(--tm-teal-soft, #DCEBE6)',
+                      border: '1px solid var(--tm-teal-mid, #2E9A86)',
+                      fontSize: '0.6875rem',
+                      fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: '9999px',
+                      fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                    }}
+                  >
+                    IN PROGRESS
                   </span>
                 </div>
-                <div style={{ position: 'absolute', bottom: 16, left: 16, right: 16, color: 'white' }}>
-                  <div style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 22, fontWeight: 700 }}>
-                    {activeTrip.from ? `${activeTrip.from} ➔ ${activeTrip.destination}` : activeTrip.destination}
-                  </div>
-                  <div style={{ fontSize: 13, opacity: 0.85, display: 'flex', gap: 12, marginTop: 2 }}>
-                    <span>📅 {activeTrip.startDate} – {activeTrip.endDate}</span>
-                    <span>👥 {activeTrip.travelers} travelers</span>
-                  </div>
-                </div>
-              </div>
-              <div style={{ padding: '20px 20px' }}>
-                <div className="active-trip-stats-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 20 }}>
-                  {[
-                    { label: 'Budget', value: `₹${(activeTrip.budget || 0).toLocaleString('en-IN')}`, color: 'var(--text-primary)' },
-                    { label: 'Spent', value: `₹${spent.toLocaleString('en-IN')}`, color: 'var(--warning)' },
-                    { label: 'Remaining', value: `₹${remaining.toLocaleString('en-IN')}`, color: remaining >= 0 ? 'var(--success)' : 'var(--danger)' },
-                  ].map(m => (
-                    <div key={m.label} style={{ textAlign: 'center', padding: '10px 8px', background: 'var(--bg)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>{m.label}</div>
-                      <div style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 16, fontWeight: 700, color: m.color }}>{m.value}</div>
+
+                {/* Route codes with dashed line */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                  }}
+                >
+                  <div>
+                    <div
+                      style={{
+                        fontFamily: 'var(--font-heading, "Bricolage Grotesque", sans-serif)',
+                        fontSize: '1.75rem',
+                        fontWeight: 800,
+                        lineHeight: 1,
+                      }}
+                    >
+                      {activeTrip.from ? activeTrip.from.slice(0, 3).toUpperCase() : 'DEP'}
                     </div>
-                  ))}
-                </div>
-                <div style={{ marginBottom: 8 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>
-                    <span>Budget Used</span><span style={{ fontWeight: 700, color: spentPct > 80 ? 'var(--danger)' : 'var(--text-primary)' }}>{spentPct}%</span>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--tm-dark-body, #D5E2DF)', marginTop: '2px' }}>
+                      {activeTrip.from || 'Origin'}
+                    </div>
                   </div>
-                  <div className="progress-bar" style={{ height: 10 }}>
-                    <div className={`progress-fill ${spentPct > 90 ? 'danger' : spentPct > 70 ? 'warning' : ''}`} style={{ width: `${spentPct}%` }} />
+
+                  <div style={{ flex: 1, position: 'relative', textAlign: 'center' }}>
+                    <div
+                      style={{
+                        borderTop: '2px dashed var(--tm-dark-border, #2E4540)',
+                        width: '100%',
+                        position: 'absolute',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                      }}
+                    />
+                    <div className="ambient-plane-route" style={{ position: 'relative', zIndex: 1, color: 'var(--tm-saffron, #E8961E)' }}>
+                      <Plane size={16} strokeWidth={2.4} />
+                    </div>
+                  </div>
+
+                  <div style={{ textAlign: 'right' }}>
+                    <div
+                      style={{
+                        fontFamily: 'var(--font-heading, "Bricolage Grotesque", sans-serif)',
+                        fontSize: '1.75rem',
+                        fontWeight: 800,
+                        lineHeight: 1,
+                        color: 'var(--tm-teal-soft, #DCEBE6)',
+                      }}
+                    >
+                      {activeTrip.destination.slice(0, 3).toUpperCase()}
+                    </div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--tm-dark-body, #D5E2DF)', marginTop: '2px' }}>
+                      {activeTrip.destination}
+                    </div>
                   </div>
                 </div>
-                <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
-                  <Link to="/expenses" className="btn btn-primary" style={{ flex: 1, minWidth: 130, textDecoration: 'none', justifyContent: 'center' }}>
-                    <Receipt size={15} /> Add Expense
-                  </Link>
-                  <Link to="/compare" className="btn btn-secondary" style={{ flex: 1, minWidth: 130, textDecoration: 'none', justifyContent: 'center' }}>
-                    View Analysis
-                  </Link>
+
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '16px',
+                    marginTop: '16px',
+                    fontSize: '0.75rem',
+                    color: 'var(--tm-dark-body, #D5E2DF)',
+                    fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                  }}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <Calendar size={13} /> {activeTrip.startDate} – {activeTrip.endDate}
+                  </span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <Users size={13} /> {activeTrip.travelers} Travelers
+                  </span>
                 </div>
               </div>
-            </div>
+
+              {/* Lower Details: BudgetBar & Actions */}
+              <div style={{ padding: '24px' }}>
+                <div style={{ marginBottom: '18px' }}>
+                  <BudgetBar
+                    spent={spent}
+                    total={activeTrip.budget || 20000}
+                    height={10}
+                    showLabels
+                  />
+                </div>
+
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  <Button to="/expenses" variant="primary" size="md" style={{ flex: 1 }}>
+                    Add Expense
+                  </Button>
+                  <Button to="/compare" variant="secondary" size="md" style={{ flex: 1 }}>
+                    Budget Variance
+                  </Button>
+                </div>
+              </div>
+            </Card>
           ) : (
-            <div className="card" style={{ textAlign: 'center', padding: 48 }}>
-              <div style={{ width: 60, height: 60, borderRadius: '50%', background: 'var(--primary-light)', margin: '0 auto 16px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <PlaneTakeoff size={28} color="var(--primary)" />
+            <Card
+              variant="surface"
+              style={{
+                textAlign: 'center',
+                padding: '48px 24px',
+                border: '2px dashed var(--tm-border, #D9E0DB)',
+              }}
+            >
+              <div
+                style={{
+                  width: '56px',
+                  height: '56px',
+                  borderRadius: '50%',
+                  background: 'var(--tm-teal-soft, #DCEBE6)',
+                  margin: '0 auto 16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--tm-teal-accent, #0E6B5C)',
+                }}
+              >
+                <PlaneTakeoff size={26} strokeWidth={2.2} />
               </div>
-              <h3 style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 18, fontWeight: 700, marginBottom: 8 }}>No Active Trip</h3>
-              <p style={{ color: 'var(--text-muted)', marginBottom: 20 }}>Plan your next adventure with AI-powered budgeting.</p>
-              <Link to="/plan" className="btn btn-primary" style={{ textDecoration: 'none' }}>
-                <Sparkles size={16} /> Plan a Trip
-              </Link>
-            </div>
+              <h3
+                style={{
+                  fontFamily: 'var(--font-heading, "Bricolage Grotesque", sans-serif)',
+                  fontSize: '1.25rem',
+                  fontWeight: 800,
+                  margin: '0 0 8px 0',
+                }}
+              >
+                No Active Expedition
+              </h3>
+              <p style={{ color: 'var(--tm-muted, #2D3E3A)', margin: '0 auto 20px', maxWidth: '340px', fontSize: '0.875rem' }}>
+                Generate an intelligent, day-by-day travel plan and strict spending ledger with Gemini AI.
+              </p>
+              <Button to="/plan" variant="primary" size="md" icon={Sparkles}>
+                Plan an Expedition
+              </Button>
+            </Card>
           )}
 
-          {/* Monthly Spending Chart */}
-          <div className="card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+          {/* Monthly Spending Trend AreaChart */}
+          <Card variant="surface" style={{ padding: '24px' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '20px',
+              }}
+            >
               <div>
-                <h3 style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 16, fontWeight: 700 }}>Monthly Spending</h3>
-                <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>Last 6 months overview</p>
+                <h3
+                  style={{
+                    fontFamily: 'var(--font-heading, "Bricolage Grotesque", sans-serif)',
+                    fontSize: '1.125rem',
+                    fontWeight: 800,
+                    margin: 0,
+                  }}
+                >
+                  Monthly Outflow Ledger
+                </h3>
+                <p style={{ fontSize: '0.8125rem', color: 'var(--tm-muted, #2D3E3A)', margin: '2px 0 0' }}>
+                  Rolling 6-month expenditure velocity
+                </p>
               </div>
-              <span className="badge badge-primary">2024</span>
+              <span
+                style={{
+                  fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                  fontSize: '0.6875rem',
+                  fontWeight: 700,
+                  background: 'var(--tm-teal-soft, #DCEBE6)',
+                  color: 'var(--tm-teal-dark, #0B4A40)',
+                  padding: '3px 8px',
+                  borderRadius: '6px',
+                }}
+              >
+                INR ₹
+              </span>
             </div>
-            <div style={{ height: 200 }}>
+
+            <div style={{ height: '210px', width: '100%' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={monthlySpending} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
                   <defs>
-                    <linearGradient id="colorAmt" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#1677FF" stopOpacity={0.15} />
-                      <stop offset="95%" stopColor="#1677FF" stopOpacity={0} />
+                    <linearGradient id="colorAmtTeal" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#0E6B5C" stopOpacity={0.25} />
+                      <stop offset="95%" stopColor="#0E6B5C" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} tickFormatter={v => `₹${(v/1000).toFixed(0)}k`} />
-                  <Tooltip
-                    contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', fontSize: 13 }}
-                    formatter={v => [`₹${v.toLocaleString('en-IN')}`, 'Spending']}
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--tm-border, #D9E0DB)" vertical={false} />
+                  <XAxis
+                    dataKey="month"
+                    tick={{ fontSize: 11, fill: 'var(--tm-muted, #2D3E3A)', fontFamily: 'var(--font-mono)' }}
+                    axisLine={false}
+                    tickLine={false}
                   />
-                  <Area type="monotone" dataKey="amount" stroke="#1677FF" strokeWidth={2.5} fill="url(#colorAmt)" dot={{ fill: '#1677FF', r: 4 }} activeDot={{ r: 6 }} />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: 'var(--tm-muted, #2D3E3A)', fontFamily: 'var(--font-mono)' }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      background: '#FFFFFF',
+                      border: '1px solid var(--tm-border, #D9E0DB)',
+                      borderRadius: '14px',
+                      fontSize: '12px',
+                      boxShadow: 'var(--shadow-card)',
+                      fontFamily: 'var(--font-mono)',
+                    }}
+                    formatter={(v) => [`₹${Number(v).toLocaleString('en-IN')}`, 'Expenditure']}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="amount"
+                    stroke="#0E6B5C"
+                    strokeWidth={2.5}
+                    fill="url(#colorAmtTeal)"
+                    dot={{ fill: '#0E6B5C', r: 3 }}
+                    activeDot={{ r: 5 }}
+                  />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
-          </div>
+          </Card>
         </div>
 
-        {/* Right Column */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          {/* Spending Breakdown */}
+        {/* Right Column: Breakdown & Recent Expenses */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          {/* Category Breakdown (PieChart) */}
           {catData.length > 0 && (
-            <div className="card">
-              <h3 style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Expense Breakdown</h3>
-              <div style={{ height: 180 }}>
+            <Card variant="surface" style={{ padding: '24px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '16px',
+                }}
+              >
+                <h3
+                  style={{
+                    fontFamily: 'var(--font-heading, "Bricolage Grotesque", sans-serif)',
+                    fontSize: '1.125rem',
+                    fontWeight: 800,
+                    margin: 0,
+                  }}
+                >
+                  Category Allocations
+                </h3>
+                <span
+                  style={{
+                    fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                    fontSize: '0.6875rem',
+                    color: 'var(--tm-muted, #2D3E3A)',
+                  }}
+                >
+                  ACTIVE TRIP
+                </span>
+              </div>
+
+              <div style={{ height: '170px', width: '100%', marginBottom: '14px' }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={catData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
+                    <Pie
+                      data={catData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={48}
+                      outerRadius={76}
+                      paddingAngle={3}
+                      dataKey="value"
+                    >
                       {catData.map((entry, i) => (
-                        <Cell key={i} fill={CATEGORY_COLORS[entry.name] || '#6B7280'} />
+                        <Cell
+                          key={i}
+                          fill={CATEGORY_COLORS[entry.name] || '#0E6B5C'}
+                          stroke="#FFFFFF"
+                          strokeWidth={2}
+                        />
                       ))}
                     </Pie>
-                    <Tooltip formatter={v => [`₹${v.toLocaleString('en-IN')}`, '']} />
+                    <Tooltip
+                      contentStyle={{
+                        background: '#FFFFFF',
+                        border: '1px solid var(--tm-border, #D9E0DB)',
+                        borderRadius: '12px',
+                        fontSize: '12px',
+                        fontFamily: 'var(--font-mono)',
+                      }}
+                      formatter={(v) => [`₹${Number(v).toLocaleString('en-IN')}`, '']}
+                    />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {catData.map(c => (
-                  <div key={c.name} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <div style={{ width: 10, height: 10, borderRadius: '50%', background: CATEGORY_COLORS[c.name] || '#6B7280' }} />
-                      <span style={{ color: 'var(--text-secondary)' }}>{c.name}</span>
+
+              {/* Categorical List */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {catData.map((c) => (
+                  <div
+                    key={c.name}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      fontSize: '0.8125rem',
+                      padding: '6px 8px',
+                      borderRadius: '8px',
+                      background: 'var(--tm-bg, #F4F6F1)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span
+                        style={{
+                          width: '10px',
+                          height: '10px',
+                          borderRadius: '50%',
+                          background: CATEGORY_COLORS[c.name] || '#0E6B5C',
+                          display: 'inline-block',
+                        }}
+                      />
+                      <span style={{ color: 'var(--tm-ink, #0F1F1C)', fontWeight: 500 }}>{c.name}</span>
                     </div>
-                    <span style={{ fontWeight: 600 }}>₹{c.value.toLocaleString('en-IN')}</span>
+                    <span
+                      className="num-tabular"
+                      style={{
+                        fontWeight: 700,
+                        color: 'var(--tm-ink, #0F1F1C)',
+                        fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                      }}
+                    >
+                      ₹{c.value.toLocaleString('en-IN')}
+                    </span>
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
 
-          {/* Recent Expenses */}
-          <div className="card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h3 style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 16, fontWeight: 700 }}>Recent Expenses</h3>
-              <Link to="/expenses" style={{ fontSize: 12, color: 'var(--primary)', textDecoration: 'none', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
-                View All <ArrowRight size={13} />
+          {/* Recent Expenses List */}
+          <Card variant="surface" style={{ padding: '24px' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '16px',
+              }}
+            >
+              <div>
+                <h3
+                  style={{
+                    fontFamily: 'var(--font-heading, "Bricolage Grotesque", sans-serif)',
+                    fontSize: '1.125rem',
+                    fontWeight: 800,
+                    margin: 0,
+                  }}
+                >
+                  Recent Journal Entries
+                </h3>
+                <p style={{ fontSize: '0.75rem', color: 'var(--tm-muted, #2D3E3A)', margin: '2px 0 0' }}>
+                  Audited transactions on file
+                </p>
+              </div>
+              <Link
+                to="/expenses"
+                style={{
+                  fontSize: '0.75rem',
+                  color: 'var(--tm-teal-accent, #0E6B5C)',
+                  textDecoration: 'none',
+                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                }}
+              >
+                LEDGER <ArrowRight size={13} />
               </Link>
             </div>
+
             {recentExpenses.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '24px 0', color: 'var(--text-muted)', fontSize: 13 }}>
-                No expenses recorded yet.
+              <div
+                style={{
+                  textAlign: 'center',
+                  padding: '28px 0',
+                  color: 'var(--tm-muted, #2D3E3A)',
+                  fontSize: '0.875rem',
+                }}
+              >
+                No entries recorded yet.
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {recentExpenses.map(e => (
-                  <div key={e.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <div style={{ width: 34, height: 34, borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}
-                        className={`cat-${e.category.toLowerCase()}`}>
-                        {e.category === 'Transportation' ? '🚌' : e.category === 'Accommodation' ? '🏨' : e.category === 'Food' ? '🍽️' : e.category === 'Activities' ? '🎯' : e.category === 'Shopping' ? '🛍️' : '📦'}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {recentExpenses.map((e) => {
+                  const CatIcon = CATEGORY_ICONS[e.category] || Receipt;
+                  return (
+                    <div
+                      key={e.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '10px 12px',
+                        borderRadius: '12px',
+                        border: '1px solid var(--tm-border, #D9E0DB)',
+                        background: '#FFFFFF',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div
+                          style={{
+                            width: '34px',
+                            height: '34px',
+                            borderRadius: '10px',
+                            background: 'var(--tm-teal-soft, #DCEBE6)',
+                            color: 'var(--tm-teal-accent, #0E6B5C)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          <CatIcon size={16} strokeWidth={2.2} />
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--tm-ink, #0F1F1C)' }}>
+                            {e.description}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: '0.6875rem',
+                              color: 'var(--tm-muted, #2D3E3A)',
+                              fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                            }}
+                          >
+                            {e.date} · {e.paymentMethod}
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{e.description}</div>
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{e.date} · {e.paymentMethod}</div>
+
+                      <div
+                        className="num-tabular"
+                        style={{
+                          fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                          fontWeight: 700,
+                          fontSize: '0.875rem',
+                          color: '#DC2626',
+                        }}
+                      >
+                        -₹{e.amount.toLocaleString('en-IN')}
                       </div>
                     </div>
-                    <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--danger)' }}>-₹{e.amount.toLocaleString('en-IN')}</div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
-          </div>
-
-          {/* Quick Actions */}
-          <div className="card">
-            <h3 style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 16, fontWeight: 700, marginBottom: 14 }}>Quick Actions</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {[
-                { to: '/plan', icon: Sparkles, label: 'Plan New Trip', desc: 'AI-powered itinerary', color: 'var(--primary)' },
-                { to: '/expenses', icon: Receipt, label: 'Add Expense', desc: 'Track spending', color: '#F59E0B' },
-                { to: '/ai', icon: Sparkles, label: 'AI Advisor', desc: 'Get smart tips', color: '#10B981' },
-                { to: '/reports', icon: TrendingUp, label: 'View Reports', desc: 'Analytics & insights', color: '#8B5CF6' },
-              ].map(a => (
-                <Link key={a.to} to={a.to} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', textDecoration: 'none', background: 'var(--bg-card)', transition: 'all 0.15s' }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--border-strong)'; e.currentTarget.style.background = 'var(--bg)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.background = 'var(--bg-card)'; }}>
-                  <div style={{ width: 36, height: 36, borderRadius: 'var(--radius-md)', background: `${a.color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <a.icon size={17} color={a.color} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{a.label}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{a.desc}</div>
-                  </div>
-                  <ArrowRight size={14} style={{ marginLeft: 'auto', color: 'var(--text-muted)' }} />
-                </Link>
-              ))}
-            </div>
-          </div>
+          </Card>
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Sparkles, MapPin, Calendar, Users, ChevronDown, Check, ArrowRight } from 'lucide-react';
+import { Sparkles, MapPin, Calendar, Users, ChevronDown, Check, ArrowRight, Plane, Bus, Hotel, Utensils, Compass, ShoppingBag, Package } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getInitialTripDates, cleanCityName } from '../services/travelResearchEngine';
 
@@ -124,12 +124,12 @@ export default function TripPlannerCard() {
   };
 
   const categoryLabels = {
-    transportation: { label: 'Transportation', emoji: '🚌' },
-    accommodation: { label: 'Accommodation', emoji: '🏨' },
-    food: { label: 'Food & Dining', emoji: '🍽️' },
-    activities: { label: 'Activities', emoji: '🎯' },
-    shopping: { label: 'Shopping', emoji: '🛍️' },
-    miscellaneous: { label: 'Miscellaneous', emoji: '📦' },
+    transportation: { label: 'Transportation', icon: Bus },
+    accommodation: { label: 'Accommodation', icon: Hotel },
+    food: { label: 'Food & Dining', icon: Utensils },
+    activities: { label: 'Activities', icon: Compass },
+    shopping: { label: 'Shopping', icon: ShoppingBag },
+    miscellaneous: { label: 'Miscellaneous', icon: Package },
   };
 
   return (
@@ -268,7 +268,7 @@ export default function TripPlannerCard() {
                   className="btn btn-primary btn-lg"
                   style={{ flex: 1, minWidth: 200, justifyContent: 'center' }}
                 >
-                  <Sparkles size={18} /> Quick AI Estimate ✨
+                  <Sparkles size={18} /> Quick AI Estimate
                 </button>
                 <button
                   onClick={handleOpenDetailedResearch}
@@ -281,8 +281,8 @@ export default function TripPlannerCard() {
             </>
           ) : loading ? (
             <div style={{ textAlign: 'center', padding: '36px 16px' }}>
-              <div style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--primary-light)', color: 'var(--primary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, marginBottom: 16 }}>
-                ✈
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--soft-teal)', color: 'var(--accent-teal)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+                <Plane size={22} />
               </div>
               <h4 style={{ margin: '0 0 8px 0', fontSize: 18, fontWeight: 700 }}>
                 {steps[loadingStep]}
@@ -295,7 +295,7 @@ export default function TripPlannerCard() {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
                 <div>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', background: 'var(--primary-light)', borderRadius: 999, fontSize: 11, fontWeight: 700, color: 'var(--primary)', marginBottom: 6 }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', background: 'var(--soft-teal)', borderRadius: 'var(--radius-pill)', fontSize: 11, fontWeight: 700, color: 'var(--accent-teal)', marginBottom: 6 }}>
                     Route: {aiResult.from} ➔ {aiResult.destination}
                   </div>
                   <h3 style={{ fontSize: 20, fontWeight: 800, margin: 0 }}>
@@ -316,11 +316,15 @@ export default function TripPlannerCard() {
               {/* Category Breakdown */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10, marginBottom: 20 }}>
                 {Object.entries(aiResult.categories).map(([k, val]) => {
-                  const meta = categoryLabels[k] || { label: k, emoji: '📌' };
+                  const meta = categoryLabels[k] || { label: k, icon: Package };
+                  const Icon = meta.icon;
                   return (
                     <div key={k} style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{meta.emoji} {meta.label}</div>
-                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', marginTop: 2 }}>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <Icon size={12} color="var(--accent-teal)" />
+                        <span>{meta.label}</span>
+                      </div>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)', marginTop: 2, fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums' }}>
                         ₹{val.toLocaleString('en-IN')}
                       </div>
                     </div>

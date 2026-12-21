@@ -1,97 +1,224 @@
-import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Moon, Sun, Menu, Bell, PlaneTakeoff, ChevronDown } from 'lucide-react';
+import React, { useState } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Plane, Menu, X, Bell, User, ChevronDown } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import Button from './ui/Button';
 
-// ---- Public Navbar (Landing page) ----
+// ---- Public Navbar (Landing page & Public Views) ----
 export function PublicNavbar() {
-  const { theme, toggleTheme } = useApp();
-  const [mobileOpen, setMobileOpen] = React.useState(false);
+  const { isLoggedIn } = useApp();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
+
+  const isHome = location.pathname === '/';
+
+  const scrollToSection = (id) => {
+    setMobileOpen(false);
+    if (!isHome) return;
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
 
   return (
-    <header className="topbar" style={{ left: 0 }}>
-      {/* Logo */}
-      <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none' }}>
-        <div style={{
-          width: 36,
-          height: 36,
-          borderRadius: 8,
-          background: 'linear-gradient(135deg, #F2CA50 0%, #B89028 100%)',
+    <header
+      className="topbar"
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 'var(--header-height, 72px)',
+        background: 'rgba(244, 246, 241, 0.94)',
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
+        borderBottom: '1px solid var(--tm-border, #D9E0DB)',
+        display: 'flex',
+        alignItems: 'center',
+        padding: '0 clamp(16px, 4vw, 36px)',
+        justifyContent: 'space-between',
+        zIndex: 100,
+        boxSizing: 'border-box',
+      }}
+    >
+      {/* Brand Logo */}
+      <Link
+        to="/"
+        style={{
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'center',
-          color: '#0B0F12',
-          fontSize: 18,
-          fontWeight: 700,
-          boxShadow: '0 0 15px rgba(212,175,55,0.4)'
-        }}>✈</div>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 18, letterSpacing: '-0.02em', color: 'var(--text-primary)', lineHeight: 1 }}>
-            TripMate <span style={{ color: 'var(--primary)' }}>AI</span>
+          gap: '10px',
+          textDecoration: 'none',
+        }}
+      >
+        <div
+          style={{
+            width: '36px',
+            height: '36px',
+            borderRadius: '10px',
+            background: 'var(--tm-teal-accent, #0E6B5C)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: '#FFFFFF',
+            boxShadow: '0 2px 8px rgba(14, 107, 92, 0.25)',
+            flexShrink: 0,
+          }}
+        >
+          <Plane size={20} strokeWidth={2.3} />
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <span
+            style={{
+              fontFamily: 'var(--font-heading, "Bricolage Grotesque", sans-serif)',
+              fontWeight: 800,
+              fontSize: '1.25rem',
+              letterSpacing: '-0.03em',
+              color: 'var(--tm-ink, #0F1F1C)',
+              lineHeight: 1,
+            }}
+          >
+            TripMate
           </span>
-          <span style={{ fontSize: 9, letterSpacing: '0.24em', textTransform: 'uppercase', color: '#D4AF37', fontWeight: 700, marginTop: 2 }}>
-            Expedition Atelier
+          <span
+            style={{
+              fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+              fontSize: '0.625rem',
+              fontWeight: 700,
+              letterSpacing: '0.08em',
+              background: 'var(--tm-ink, #0F1F1C)',
+              color: '#FFFFFF',
+              padding: '2px 5px',
+              borderRadius: '4px',
+              lineHeight: 1.1,
+            }}
+          >
+            AI
           </span>
         </div>
       </Link>
 
-      {/* Desktop Nav */}
-      <nav style={{ display: 'flex', alignItems: 'center', gap: 4 }} className="hidden-mobile">
-        {[
-          { label: 'Home', to: '/' },
-          { label: 'Plan Trip', to: '/plan' },
-          { label: 'AI Research', to: '/research' },
-          { label: 'Destinations', to: '/destinations' },
-          { label: 'Budget Compare', to: '/compare' },
-          { label: 'AI Advisor', to: '/ai' },
-        ].map(item => (
-          <Link
-            key={item.label}
-            to={item.to}
-            style={{ padding: '8px 14px', borderRadius: 'var(--radius)', fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', transition: 'all 0.15s', textDecoration: 'none' }}
-            onMouseEnter={e => { e.target.style.color = 'var(--primary)'; e.target.style.background = 'var(--primary-light)'; }}
-            onMouseLeave={e => { e.target.style.color = 'var(--text-secondary)'; e.target.style.background = 'transparent'; }}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-
-      {/* Right Actions */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <div className="hidden-mobile" style={{
+      {/* Desktop Navigation Links */}
+      <nav
+        className="hidden-mobile"
+        style={{
           display: 'flex',
           alignItems: 'center',
-          gap: 6,
-          background: '#151B20',
-          border: '1px solid rgba(212, 175, 55, 0.3)',
-          padding: '4px 10px',
-          borderRadius: 6,
-          fontSize: 11,
-          fontWeight: 700,
-          letterSpacing: '0.08em',
-          color: '#94A3B8'
-        }}>
-          <span>CURRENCY</span>
-          <span style={{ color: '#F2CA50' }}>₹ INR</span>
-        </div>
+          gap: '24px',
+        }}
+      >
+        <a
+          href="/#features"
+          onClick={(e) => {
+            if (isHome) {
+              e.preventDefault();
+              scrollToSection('features');
+            }
+          }}
+          style={{
+            color: 'var(--tm-muted, #2D3E3A)',
+            fontSize: '0.875rem',
+            fontWeight: 600,
+            textDecoration: 'none',
+            transition: 'color 0.15s ease',
+          }}
+          onMouseEnter={(e) => (e.target.style.color = 'var(--tm-teal-accent, #0E6B5C)')}
+          onMouseLeave={(e) => (e.target.style.color = 'var(--tm-muted, #2D3E3A)')}
+        >
+          Features
+        </a>
+        <a
+          href="/#how-it-works"
+          onClick={(e) => {
+            if (isHome) {
+              e.preventDefault();
+              scrollToSection('how-it-works');
+            }
+          }}
+          style={{
+            color: 'var(--tm-muted, #2D3E3A)',
+            fontSize: '0.875rem',
+            fontWeight: 600,
+            textDecoration: 'none',
+            transition: 'color 0.15s ease',
+          }}
+          onMouseEnter={(e) => (e.target.style.color = 'var(--tm-teal-accent, #0E6B5C)')}
+          onMouseLeave={(e) => (e.target.style.color = 'var(--tm-muted, #2D3E3A)')}
+        >
+          How it works
+        </a>
+        <a
+          href="/#budget-section"
+          onClick={(e) => {
+            if (isHome) {
+              e.preventDefault();
+              scrollToSection('budget-section');
+            }
+          }}
+          style={{
+            color: 'var(--tm-muted, #2D3E3A)',
+            fontSize: '0.875rem',
+            fontWeight: 600,
+            textDecoration: 'none',
+            transition: 'color 0.15s ease',
+          }}
+          onMouseEnter={(e) => (e.target.style.color = 'var(--tm-teal-accent, #0E6B5C)')}
+          onMouseLeave={(e) => (e.target.style.color = 'var(--tm-muted, #2D3E3A)')}
+        >
+          Budget
+        </a>
+      </nav>
 
+      {/* Right Actions: Log in + dark Start planning pill */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        {isLoggedIn ? (
+          <Button to="/dashboard" variant="primary" size="sm">
+            Dashboard
+          </Button>
+        ) : (
+          <>
+            <Link
+              to="/login"
+              style={{
+                color: 'var(--tm-ink, #0F1F1C)',
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                textDecoration: 'none',
+                padding: '8px 12px',
+                transition: 'color 0.15s ease',
+              }}
+              onMouseEnter={(e) => (e.target.style.color = 'var(--tm-teal-accent, #0E6B5C)')}
+              onMouseLeave={(e) => (e.target.style.color = 'var(--tm-ink, #0F1F1C)')}
+            >
+              Log in
+            </Link>
+            <Button to="/plan" variant="dark" size="sm">
+              Start planning
+            </Button>
+          </>
+        )}
+
+        {/* Mobile menu toggle */}
         <button
-          onClick={toggleTheme}
-          style={{ width: 36, height: 36, borderRadius: 'var(--radius)', background: 'var(--bg-surface)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', cursor: 'pointer', transition: 'all 0.15s' }}
-          title="Toggle theme"
-        >
-          {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
-        </button>
-        <Link to="/login" className="btn btn-secondary btn-sm hidden-mobile" style={{ textDecoration: 'none' }}>Sign In</Link>
-        <Link to="/dashboard" className="btn btn-primary btn-sm" style={{ textDecoration: 'none', whiteSpace: 'nowrap' }}>Get Started</Link>
-        <button
+          type="button"
           onClick={() => setMobileOpen(!mobileOpen)}
-          style={{ display: 'none', width: 36, height: 36, borderRadius: 'var(--radius)', background: 'var(--bg-surface)', border: '1px solid var(--border)', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', cursor: 'pointer' }}
           className="mobile-menu-btn"
-          aria-label="Toggle Navigation Menu"
+          aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+          style={{
+            display: 'none',
+            width: '40px',
+            height: '40px',
+            borderRadius: '9999px',
+            background: 'var(--tm-surface, #FFFFFF)',
+            border: '1px solid var(--tm-border, #D9E0DB)',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'var(--tm-ink, #0F1F1C)',
+            cursor: 'pointer',
+          }}
         >
-          <Menu size={18} />
+          {mobileOpen ? <X size={20} strokeWidth={2.2} /> : <Menu size={20} strokeWidth={2.2} />}
         </button>
       </div>
 
@@ -99,30 +226,93 @@ export function PublicNavbar() {
       {mobileOpen && (
         <>
           <div
-            style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 190 }}
+            style={{
+              position: 'fixed',
+              top: 'var(--header-height, 72px)',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: 'rgba(15, 31, 28, 0.4)',
+              zIndex: 90,
+            }}
             onClick={() => setMobileOpen(false)}
+            aria-hidden="true"
           />
-          <div style={{ position: 'fixed', top: 'var(--header-height)', left: 0, right: 0, background: 'var(--bg-surface)', borderBottom: '1px solid var(--border)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 6, zIndex: 200, boxShadow: '0 10px 30px rgba(0,0,0,0.5)' }}>
-            {[
-              { label: 'Home', to: '/' },
-              { label: 'Plan Trip', to: '/plan' },
-              { label: 'AI Research', to: '/research' },
-              { label: 'Destinations', to: '/destinations' },
-              { label: 'Budget Compare', to: '/compare' },
-              { label: 'AI Advisor', to: '/ai' },
-            ].map(item => (
-              <Link
-                key={item.label}
-                to={item.to}
+          <div
+            style={{
+              position: 'fixed',
+              top: 'var(--header-height, 72px)',
+              left: 0,
+              right: 0,
+              background: 'var(--tm-surface, #FFFFFF)',
+              borderBottom: '1px solid var(--tm-border, #D9E0DB)',
+              padding: '20px 24px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+              zIndex: 100,
+              boxShadow: 'var(--shadow-card)',
+            }}
+          >
+            <a
+              href="/#features"
+              onClick={() => scrollToSection('features')}
+              style={{
+                padding: '10px 0',
+                color: 'var(--tm-ink, #0F1F1C)',
+                fontWeight: 600,
+                textDecoration: 'none',
+                borderBottom: '1px solid #EEF2ED',
+              }}
+            >
+              Features
+            </a>
+            <a
+              href="/#how-it-works"
+              onClick={() => scrollToSection('how-it-works')}
+              style={{
+                padding: '10px 0',
+                color: 'var(--tm-ink, #0F1F1C)',
+                fontWeight: 600,
+                textDecoration: 'none',
+                borderBottom: '1px solid #EEF2ED',
+              }}
+            >
+              How it works
+            </a>
+            <a
+              href="/#budget-section"
+              onClick={() => scrollToSection('budget-section')}
+              style={{
+                padding: '10px 0',
+                color: 'var(--tm-ink, #0F1F1C)',
+                fontWeight: 600,
+                textDecoration: 'none',
+                borderBottom: '1px solid #EEF2ED',
+              }}
+            >
+              Budget
+            </a>
+
+            <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+              <Button
+                to="/login"
+                variant="secondary"
+                size="md"
+                style={{ flex: 1 }}
                 onClick={() => setMobileOpen(false)}
-                style={{ padding: '10px 14px', borderRadius: 'var(--radius)', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', textDecoration: 'none' }}
               >
-                {item.label}
-              </Link>
-            ))}
-            <div style={{ display: 'flex', gap: 10, marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
-              <Link to="/login" onClick={() => setMobileOpen(false)} className="btn btn-secondary" style={{ flex: 1, textDecoration: 'none', justifyContent: 'center' }}>Sign In</Link>
-              <Link to="/dashboard" onClick={() => setMobileOpen(false)} className="btn btn-primary" style={{ flex: 1, textDecoration: 'none', justifyContent: 'center' }}>Dashboard</Link>
+                Log in
+              </Button>
+              <Button
+                to="/plan"
+                variant="dark"
+                size="md"
+                style={{ flex: 1 }}
+                onClick={() => setMobileOpen(false)}
+              >
+                Start planning
+              </Button>
             </div>
           </div>
         </>
@@ -140,82 +330,177 @@ export function PublicNavbar() {
 
 // ---- Dashboard Topbar ----
 export function DashboardTopbar() {
-  const { theme, toggleTheme, user, sidebarOpen, setSidebarOpen, showToast } = useApp();
+  const { user, sidebarOpen, setSidebarOpen, showToast } = useApp();
 
   return (
     <header
-      style={{
-        position: 'fixed', top: 0, left: 'var(--sidebar-width)', right: 0, zIndex: 150,
-        height: 'var(--header-height)', background: 'rgba(247,249,252,0.9)',
-        backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
-        borderBottom: '1px solid rgba(226,232,240,0.8)',
-        display: 'flex', alignItems: 'center', padding: '0 20px',
-        justifyContent: 'space-between',
-        transition: 'left 0.3s ease-out'
-      }}
       className="dashboard-topbar"
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 'var(--sidebar-width, 260px)',
+        right: 0,
+        zIndex: 150,
+        height: 'var(--header-height, 72px)',
+        background: 'rgba(244, 246, 241, 0.94)',
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
+        borderBottom: '1px solid var(--tm-border, #D9E0DB)',
+        display: 'flex',
+        alignItems: 'center',
+        padding: '0 24px',
+        justifyContent: 'space-between',
+        transition: 'left 0.25s cubic-bezier(0.2, 0.7, 0.2, 1)',
+        boxSizing: 'border-box',
+      }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        {/* Mobile menu button */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        {/* Mobile menu drawer toggle button */}
         <button
+          type="button"
           onClick={() => setSidebarOpen(!sidebarOpen)}
-          style={{ display: 'none', width: 36, height: 36, borderRadius: 'var(--radius)', background: 'var(--bg-surface)', border: '1px solid var(--border)', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', cursor: 'pointer' }}
           className="topbar-menu-btn"
           aria-label="Toggle navigation drawer"
+          style={{
+            display: 'none',
+            width: '38px',
+            height: '38px',
+            borderRadius: '9999px',
+            background: 'var(--tm-surface, #FFFFFF)',
+            border: '1px solid var(--tm-border, #D9E0DB)',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'var(--tm-ink, #0F1F1C)',
+            cursor: 'pointer',
+          }}
         >
-          <Menu size={18} />
+          <Menu size={18} strokeWidth={2.2} />
         </button>
 
-        <div className="topbar-mobile-brand" style={{ display: 'none', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 15 }}>
-          <span style={{ color: 'var(--primary)' }}>✈</span> TripMate AI
+        {/* Mobile brand mark */}
+        <div
+          className="topbar-mobile-brand"
+          style={{ display: 'none', alignItems: 'center', gap: '8px' }}
+        >
+          <div
+            style={{
+              width: '28px',
+              height: '28px',
+              borderRadius: '8px',
+              background: 'var(--tm-teal-accent, #0E6B5C)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#FFFFFF',
+            }}
+          >
+            <Plane size={15} strokeWidth={2.3} />
+          </div>
+          <span
+            style={{
+              fontFamily: 'var(--font-heading, "Bricolage Grotesque", sans-serif)',
+              fontWeight: 800,
+              fontSize: '1rem',
+              color: 'var(--tm-ink, #0F1F1C)',
+            }}
+          >
+            TripMate
+          </span>
         </div>
       </div>
 
-      <div style={{ flex: 1 }} />
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        {/* Notifications */}
         <button
-          onClick={() => showToast('No new notifications', 'info')}
-          style={{ position: 'relative', width: 34, height: 34, borderRadius: 'var(--radius)', background: 'var(--bg-surface)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', cursor: 'pointer' }}
-          aria-label="Notifications"
+          type="button"
+          onClick={() => showToast('All trip budgets are up to date.', 'info')}
+          aria-label="View notifications"
+          style={{
+            position: 'relative',
+            width: '38px',
+            height: '38px',
+            borderRadius: '9999px',
+            background: 'var(--tm-surface, #FFFFFF)',
+            border: '1px solid var(--tm-border, #D9E0DB)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'var(--tm-muted, #2D3E3A)',
+            cursor: 'pointer',
+          }}
         >
-          <Bell size={15} />
-          <span style={{ position: 'absolute', top: 6, right: 6, width: 6, height: 6, borderRadius: '50%', background: 'var(--primary)', border: '1px solid var(--bg-card)' }} />
+          <Bell size={16} strokeWidth={2.2} />
+          <span
+            style={{
+              position: 'absolute',
+              top: '8px',
+              right: '8px',
+              width: '6px',
+              height: '6px',
+              borderRadius: '50%',
+              background: 'var(--tm-saffron, #E8961E)',
+            }}
+          />
         </button>
 
-        <button
-          onClick={toggleTheme}
-          style={{ width: 34, height: 34, borderRadius: 'var(--radius)', background: 'var(--bg-surface)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', cursor: 'pointer' }}
-          aria-label="Toggle theme"
+        {/* User Profile Pill */}
+        <Link
+          to="/profile"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '5px 12px 5px 6px',
+            borderRadius: '9999px',
+            background: 'var(--tm-surface, #FFFFFF)',
+            border: '1px solid var(--tm-border, #D9E0DB)',
+            textDecoration: 'none',
+            cursor: 'pointer',
+          }}
         >
-          {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
-        </button>
-
-        <Link to="/profile" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 8px', borderRadius: 'var(--radius)', background: 'var(--bg-surface)', border: '1px solid var(--border)', textDecoration: 'none', cursor: 'pointer' }}>
-          <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 11 }}>
-            {user?.name?.charAt(0) || 'A'}
+          <div
+            style={{
+              width: '28px',
+              height: '28px',
+              borderRadius: '50%',
+              background: 'var(--tm-teal-accent, #0E6B5C)',
+              color: '#FFFFFF',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: 700,
+              fontSize: '0.75rem',
+              fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+            }}
+          >
+            {user?.name?.charAt(0) || 'U'}
           </div>
-          <span className="hidden-mobile" style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{user?.name?.split(' ')[0]}</span>
-          <ChevronDown size={12} style={{ color: 'var(--text-muted)' }} />
+          <span
+            className="hidden-mobile"
+            style={{
+              fontSize: '0.8125rem',
+              fontWeight: 600,
+              color: 'var(--tm-ink, #0F1F1C)',
+            }}
+          >
+            {user?.name?.split(' ')[0] || 'Traveler'}
+          </span>
+          <ChevronDown size={14} style={{ color: 'var(--tm-muted, #2D3E3A)' }} />
         </Link>
       </div>
 
       <style>{`
         @media (max-width: 768px) {
-          .dashboard-topbar { left: 0 !important; padding: 0 14px !important; }
+          .dashboard-topbar { left: 0 !important; padding: 0 16px !important; }
           .topbar-menu-btn { display: flex !important; }
           .topbar-mobile-brand { display: flex !important; }
-        }
-        [data-theme="dark"] .dashboard-topbar {
-          background: rgba(13,17,23,0.9) !important;
-          border-bottom: 1px solid rgba(255,255,255,0.08) !important;
         }
       `}</style>
     </header>
   );
 }
 
-// Default export - picks DashboardTopbar or PublicNavbar based on prop
+// Default export
 export default function Navbar({ isDashboard }) {
   return isDashboard ? <DashboardTopbar /> : <PublicNavbar />;
 }

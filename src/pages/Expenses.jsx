@@ -1,17 +1,48 @@
 import React, { useState, useMemo } from 'react';
-import { Plus, Search, Filter, Trash2, Edit3, X, Check, ChevronDown } from 'lucide-react';
+import {
+  Plus,
+  Search,
+  Filter,
+  Trash2,
+  Edit3,
+  X,
+  Check,
+  Receipt,
+  CreditCard,
+  Building,
+  Plane,
+  Utensils,
+  ShoppingBag,
+  Activity,
+  Layers,
+  Calendar,
+  Wallet,
+  ArrowUpDown
+} from 'lucide-react';
 import Modal from '../components/Modal';
 import { useApp } from '../context/AppContext';
+import { PageHeader, StatCard, Card, Button, Input } from '../components/ui';
 
 const CATEGORIES = ['Transportation', 'Accommodation', 'Food', 'Activities', 'Shopping', 'Other'];
 const PAYMENT_METHODS = ['Cash', 'Card', 'UPI', 'Other'];
 
-const CAT_EMOJI = {
-  Transportation: '🚌', Accommodation: '🏨', Food: '🍽️',
-  Activities: '🎯', Shopping: '🛍️', Other: '📦'
+const CAT_ICONS = {
+  Transportation: Plane,
+  Accommodation: Building,
+  Food: Utensils,
+  Activities: Activity,
+  Shopping: ShoppingBag,
+  Other: Layers,
 };
 
-const emptyForm = { tripId: '', category: 'Food', amount: '', description: '', date: new Date().toISOString().slice(0, 10), paymentMethod: 'UPI' };
+const emptyForm = {
+  tripId: '',
+  category: 'Food',
+  amount: '',
+  description: '',
+  date: new Date().toISOString().slice(0, 10),
+  paymentMethod: 'UPI',
+};
 
 export default function Expenses() {
   const { expenses, trips, addExpense, updateExpense, deleteExpense } = useApp();
@@ -24,11 +55,13 @@ export default function Expenses() {
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
 
-  const activeTrip = trips.find(t => t.status === 'active');
+  const activeTrip = trips.find((t) => t.status === 'active');
 
   const validate = () => {
     const e = {};
-    if (!form.amount || isNaN(form.amount) || parseFloat(form.amount) <= 0) e.amount = 'Enter a valid amount';
+    if (!form.amount || isNaN(form.amount) || parseFloat(form.amount) <= 0) {
+      e.amount = 'Enter a valid amount';
+    }
     if (!form.description.trim()) e.description = 'Description is required';
     if (!form.date) e.date = 'Date is required';
     setErrors(e);
@@ -61,207 +94,637 @@ export default function Expenses() {
 
   const filtered = useMemo(() => {
     let list = [...expenses];
-    if (search) list = list.filter(e => e.description.toLowerCase().includes(search.toLowerCase()) || e.category.toLowerCase().includes(search.toLowerCase()));
-    if (filterCat !== 'All') list = list.filter(e => e.category === filterCat);
-    if (filterDate) list = list.filter(e => e.date === filterDate);
+    if (search) {
+      list = list.filter(
+        (e) =>
+          e.description.toLowerCase().includes(search.toLowerCase()) ||
+          e.category.toLowerCase().includes(search.toLowerCase())
+      );
+    }
+    if (filterCat !== 'All') list = list.filter((e) => e.category === filterCat);
+    if (filterDate) list = list.filter((e) => e.date === filterDate);
     switch (sortBy) {
-      case 'amount-desc': list.sort((a, b) => b.amount - a.amount); break;
-      case 'amount-asc': list.sort((a, b) => a.amount - b.amount); break;
-      case 'date-desc': list.sort((a, b) => b.date.localeCompare(a.date)); break;
-      case 'date-asc': list.sort((a, b) => a.date.localeCompare(b.date)); break;
+      case 'amount-desc':
+        list.sort((a, b) => b.amount - a.amount);
+        break;
+      case 'amount-asc':
+        list.sort((a, b) => a.amount - b.amount);
+        break;
+      case 'date-desc':
+        list.sort((a, b) => b.date.localeCompare(a.date));
+        break;
+      case 'date-asc':
+        list.sort((a, b) => a.date.localeCompare(b.date));
+        break;
     }
     return list;
   }, [expenses, search, filterCat, filterDate, sortBy]);
 
   const total = filtered.reduce((a, e) => a + e.amount, 0);
   const todayStr = new Date().toISOString().slice(0, 10);
-  const todayTotal = expenses.filter(e => e.date === todayStr).reduce((a, e) => a + e.amount, 0);
-  const largest = expenses.reduce((max, e) => e.amount > (max?.amount || 0) ? e : max, null);
-  const remaining = activeTrip ? activeTrip.budget - expenses.filter(e => e.tripId === activeTrip.id).reduce((a, e) => a + e.amount, 0) : 0;
+  const todayTotal = expenses.filter((e) => e.date === todayStr).reduce((a, e) => a + e.amount, 0);
+  const largest = expenses.reduce((max, e) => (e.amount > (max?.amount || 0) ? e : max), null);
+  const remaining = activeTrip
+    ? activeTrip.budget - expenses.filter((e) => e.tripId === activeTrip.id).reduce((a, e) => a + e.amount, 0)
+    : 0;
 
   return (
-    <div className="page-content" style={{ paddingTop: 'calc(var(--header-height) + 24px)', maxWidth: 1100 }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
-        <div>
-          <h1 style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 24, fontWeight: 700, marginBottom: 4 }}>Expenses</h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>Track and manage your travel spending</p>
-        </div>
-        <button onClick={openAdd} className="btn btn-primary">
-          <Plus size={16} /> Add Expense
-        </button>
+    <div
+      className="page-content"
+      style={{
+        paddingTop: 'calc(var(--header-height, 72px) + 24px)',
+        maxWidth: '1140px',
+        margin: '0 auto',
+        paddingLeft: 'clamp(16px, 4vw, 32px)',
+        paddingRight: 'clamp(16px, 4vw, 32px)',
+        paddingBottom: '88px',
+        boxSizing: 'border-box',
+      }}
+    >
+      <PageHeader
+        eyebrow="EXPENSE JOURNAL · FINANCIAL RECONCILIATION"
+        title="Travel Expense Ledger"
+        subtitle="Itemized audit of all outbound transactions, payment modes, and categorical variances."
+        actions={
+          <Button onClick={openAdd} variant="primary" size="md" icon={Plus}>
+            Record Expense
+          </Button>
+        }
+      />
+
+      {/* 4 Stat Cards */}
+      <div
+        className="stats-grid"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: '18px',
+          marginBottom: '26px',
+        }}
+      >
+        <StatCard
+          code="TOTAL-DEBITS"
+          label="Filtered Expenses"
+          value={total}
+          isCurrency={true}
+          icon={Receipt}
+          trend={`${filtered.length} audited items`}
+        />
+
+        <StatCard
+          code="TODAY-OUTFLOW"
+          label="Today's Outflow"
+          value={todayTotal}
+          isCurrency={true}
+          icon={Calendar}
+          trend="Same day settlement"
+        />
+
+        <StatCard
+          code="PEAK-TRANSACTION"
+          label="Largest Entry"
+          value={largest ? largest.amount : 0}
+          isCurrency={true}
+          icon={CreditCard}
+          trend={largest?.description || 'No entries'}
+        />
+
+        <StatCard
+          code="BUDGET-BUFFER"
+          label="Remaining Ceiling"
+          value={remaining}
+          isCurrency={true}
+          icon={Wallet}
+          trend={activeTrip ? activeTrip.destination : 'No active trip'}
+          trendUp={remaining >= 0 ? true : false}
+        />
       </div>
 
-      {/* Summary Cards */}
-      <div className="stats-grid" style={{ marginBottom: 24 }}>
-        {[
-          { label: "Total Expenses", value: `₹${total.toLocaleString('en-IN')}`, sub: `${filtered.length} transactions` },
-          { label: "Today's Spending", value: `₹${todayTotal.toLocaleString('en-IN')}`, sub: 'Today' },
-          { label: "Largest Expense", value: largest ? `₹${largest.amount.toLocaleString('en-IN')}` : '—', sub: largest?.description || 'None' },
-          { label: "Remaining Budget", value: activeTrip ? `₹${remaining.toLocaleString('en-IN')}` : '—', sub: activeTrip?.destination || 'No active trip', color: remaining < 0 ? 'var(--danger)' : 'var(--success)' },
-        ].map(s => (
-          <div key={s.label} className="stat-card">
-            <div className="stat-label">{s.label}</div>
-            <div className="stat-value" style={{ fontSize: 22, color: s.color || 'var(--text-primary)' }}>{s.value}</div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>{s.sub}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Filters */}
-      <div className="card" style={{ marginBottom: 20, padding: '16px 18px' }}>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          {/* Search */}
-          <div style={{ position: 'relative', flex: '2 1 200px', minWidth: 180 }}>
-            <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-            <input className="form-input" style={{ paddingLeft: 36 }} placeholder="Search expenses..." value={search} onChange={e => setSearch(e.target.value)} />
+      {/* Filter Ledger Bar */}
+      <Card
+        variant="surface"
+        style={{
+          marginBottom: '22px',
+          padding: '16px 20px',
+          boxShadow: 'var(--shadow-subtle)',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            gap: '12px',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+          }}
+        >
+          {/* Search Box */}
+          <div style={{ position: 'relative', flex: '2 1 220px', minWidth: '180px' }}>
+            <Search
+              size={16}
+              style={{
+                position: 'absolute',
+                left: '12px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: 'var(--tm-muted, #2D3E3A)',
+              }}
+            />
+            <input
+              className="form-input"
+              style={{
+                paddingLeft: '38px',
+                height: '42px',
+                minHeight: '42px',
+                fontSize: '0.875rem',
+              }}
+              placeholder="Search description or category..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
 
           {/* Category filter */}
-          <select className="form-input form-select" style={{ flex: '1 1 140px', minWidth: 130 }} value={filterCat} onChange={e => setFilterCat(e.target.value)}>
+          <select
+            className="form-input form-select"
+            style={{
+              flex: '1 1 150px',
+              minWidth: '140px',
+              height: '42px',
+              minHeight: '42px',
+              fontSize: '0.875rem',
+            }}
+            value={filterCat}
+            onChange={(e) => setFilterCat(e.target.value)}
+          >
             <option value="All">All Categories</option>
-            {CATEGORIES.map(c => <option key={c}>{c}</option>)}
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
           </select>
 
           {/* Date filter */}
-          <input type="date" className="form-input" style={{ flex: '1 1 140px', minWidth: 130 }} value={filterDate} onChange={e => setFilterDate(e.target.value)} />
+          <input
+            type="date"
+            className="form-input"
+            style={{
+              flex: '1 1 150px',
+              minWidth: '140px',
+              height: '42px',
+              minHeight: '42px',
+              fontSize: '0.875rem',
+            }}
+            value={filterDate}
+            onChange={(e) => setFilterDate(e.target.value)}
+          />
 
-          {/* Sort */}
-          <select className="form-input form-select" style={{ flex: '1 1 140px', minWidth: 130 }} value={sortBy} onChange={e => setSortBy(e.target.value)}>
+          {/* Sort filter */}
+          <select
+            className="form-input form-select"
+            style={{
+              flex: '1 1 150px',
+              minWidth: '140px',
+              height: '42px',
+              minHeight: '42px',
+              fontSize: '0.875rem',
+            }}
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+          >
             <option value="date-desc">Date (Newest)</option>
             <option value="date-asc">Date (Oldest)</option>
-            <option value="amount-desc">Amount (High–Low)</option>
-            <option value="amount-asc">Amount (Low–High)</option>
+            <option value="amount-desc">Amount (Highest)</option>
+            <option value="amount-asc">Amount (Lowest)</option>
           </select>
 
           {(search || filterCat !== 'All' || filterDate) && (
-            <button className="btn btn-ghost btn-sm" onClick={() => { setSearch(''); setFilterCat('All'); setFilterDate(''); }}>
-              <X size={14} /> Clear
-            </button>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={X}
+              onClick={() => {
+                setSearch('');
+                setFilterCat('All');
+                setFilterDate('');
+              }}
+            >
+              Reset
+            </Button>
           )}
         </div>
-      </div>
+      </Card>
 
-      {/* Expense Table */}
-      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+      {/* Boarding Pass / Ledger Table */}
+      <Card variant="surface" style={{ padding: '0', overflow: 'hidden' }}>
         {filtered.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '60px 24px', color: 'var(--text-muted)' }}>
-            <div style={{ fontSize: 40, marginBottom: 12 }}>💸</div>
-            <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 6, color: 'var(--text-secondary)' }}>No expenses found</div>
-            <div style={{ fontSize: 13 }}>Add your first expense or adjust filters.</div>
+          <div style={{ textAlign: 'center', padding: '64px 24px', color: 'var(--tm-muted, #2D3E3A)' }}>
+            <div
+              style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '50%',
+                background: 'var(--tm-teal-soft, #DCEBE6)',
+                margin: '0 auto 16px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--tm-teal-accent, #0E6B5C)',
+              }}
+            >
+              <Receipt size={26} strokeWidth={2} />
+            </div>
+            <div
+              style={{
+                fontFamily: 'var(--font-heading, "Bricolage Grotesque", sans-serif)',
+                fontWeight: 800,
+                fontSize: '1.25rem',
+                marginBottom: '6px',
+                color: 'var(--tm-ink, #0F1F1C)',
+              }}
+            >
+              No Ledger Records Found
+            </div>
+            <div style={{ fontSize: '0.875rem' }}>Add a new expense or clear your active search filters.</div>
           </div>
         ) : (
           <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-            <table className="expense-table">
+            <table
+              className="expense-table"
+              style={{
+                width: '100%',
+                borderCollapse: 'collapse',
+                textAlign: 'left',
+                fontSize: '0.875rem',
+              }}
+            >
               <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Description</th>
-                  <th>Category</th>
-                  <th>Payment</th>
-                  <th style={{ textAlign: 'right' }}>Amount</th>
-                  <th style={{ textAlign: 'center' }}>Actions</th>
+                <tr
+                  style={{
+                    background: 'var(--tm-bg, #F4F6F1)',
+                    borderBottom: '1px solid var(--tm-border, #D9E0DB)',
+                  }}
+                >
+                  <th
+                    style={{
+                      padding: '14px 18px',
+                      fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                      fontSize: '0.6875rem',
+                      letterSpacing: '0.1em',
+                      textTransform: 'uppercase',
+                      color: 'var(--tm-muted, #2D3E3A)',
+                    }}
+                  >
+                    Date
+                  </th>
+                  <th
+                    style={{
+                      padding: '14px 18px',
+                      fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                      fontSize: '0.6875rem',
+                      letterSpacing: '0.1em',
+                      textTransform: 'uppercase',
+                      color: 'var(--tm-muted, #2D3E3A)',
+                    }}
+                  >
+                    Description
+                  </th>
+                  <th
+                    style={{
+                      padding: '14px 18px',
+                      fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                      fontSize: '0.6875rem',
+                      letterSpacing: '0.1em',
+                      textTransform: 'uppercase',
+                      color: 'var(--tm-muted, #2D3E3A)',
+                    }}
+                  >
+                    Category
+                  </th>
+                  <th
+                    style={{
+                      padding: '14px 18px',
+                      fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                      fontSize: '0.6875rem',
+                      letterSpacing: '0.1em',
+                      textTransform: 'uppercase',
+                      color: 'var(--tm-muted, #2D3E3A)',
+                    }}
+                  >
+                    Method
+                  </th>
+                  <th
+                    style={{
+                      padding: '14px 18px',
+                      fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                      fontSize: '0.6875rem',
+                      letterSpacing: '0.1em',
+                      textTransform: 'uppercase',
+                      textAlign: 'right',
+                      color: 'var(--tm-muted, #2D3E3A)',
+                    }}
+                  >
+                    Amount
+                  </th>
+                  <th
+                    style={{
+                      padding: '14px 18px',
+                      fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                      fontSize: '0.6875rem',
+                      letterSpacing: '0.1em',
+                      textTransform: 'uppercase',
+                      textAlign: 'center',
+                      color: 'var(--tm-muted, #2D3E3A)',
+                    }}
+                  >
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map(expense => (
-                  <tr key={expense.id}>
-                    <td style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{expense.date}</td>
-                    <td>
-                      <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{expense.description}</div>
-                    </td>
-                    <td>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 999, background: 'var(--bg-surface)', fontSize: 12, fontWeight: 600 }}>
-                        {CAT_EMOJI[expense.category] || '📦'} {expense.category}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="badge badge-neutral">{expense.paymentMethod}</span>
-                    </td>
-                    <td style={{ textAlign: 'right', fontWeight: 700, color: 'var(--danger)', fontSize: 15 }}>
-                      -₹{expense.amount.toLocaleString('en-IN')}
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
-                        <button onClick={() => openEdit(expense)} className="btn btn-ghost btn-sm" style={{ padding: '5px 8px' }}>
-                          <Edit3 size={14} />
-                        </button>
-                        <button onClick={() => deleteExpense(expense.id)} className="btn btn-danger btn-sm" style={{ padding: '5px 8px' }}>
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {filtered.map((expense) => {
+                  const CatIcon = CAT_ICONS[expense.category] || Layers;
+                  return (
+                    <tr
+                      key={expense.id}
+                      style={{
+                        borderBottom: '1px solid var(--tm-border, #D9E0DB)',
+                        transition: 'background 0.12s ease',
+                      }}
+                    >
+                      <td
+                        style={{
+                          padding: '14px 18px',
+                          color: 'var(--tm-muted, #2D3E3A)',
+                          fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                          fontSize: '0.8125rem',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {expense.date}
+                      </td>
+                      <td style={{ padding: '14px 18px', fontWeight: 600, color: 'var(--tm-ink, #0F1F1C)' }}>
+                        {expense.description}
+                      </td>
+                      <td style={{ padding: '14px 18px' }}>
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            padding: '3px 10px',
+                            borderRadius: '9999px',
+                            background: 'var(--tm-bg, #F4F6F1)',
+                            border: '1px solid var(--tm-border, #D9E0DB)',
+                            fontSize: '0.75rem',
+                            fontWeight: 600,
+                            color: 'var(--tm-ink, #0F1F1C)',
+                          }}
+                        >
+                          <CatIcon size={13} strokeWidth={2.2} color="var(--tm-teal-accent, #0E6B5C)" />
+                          {expense.category}
+                        </span>
+                      </td>
+                      <td style={{ padding: '14px 18px' }}>
+                        <span
+                          style={{
+                            fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            background: 'var(--tm-teal-soft, #DCEBE6)',
+                            color: 'var(--tm-teal-dark, #0B4A40)',
+                            padding: '2px 8px',
+                            borderRadius: '6px',
+                          }}
+                        >
+                          {expense.paymentMethod}
+                        </span>
+                      </td>
+                      <td
+                        className="num-tabular"
+                        style={{
+                          padding: '14px 18px',
+                          textAlign: 'right',
+                          fontWeight: 700,
+                          fontSize: '0.9375rem',
+                          color: '#DC2626',
+                          fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                        }}
+                      >
+                        -₹{expense.amount.toLocaleString('en-IN')}
+                      </td>
+                      <td style={{ padding: '14px 18px' }}>
+                        <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
+                          <button
+                            type="button"
+                            onClick={() => openEdit(expense)}
+                            aria-label="Edit transaction"
+                            style={{
+                              width: '32px',
+                              height: '32px',
+                              borderRadius: '8px',
+                              border: '1px solid var(--tm-border, #D9E0DB)',
+                              background: '#FFFFFF',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              color: 'var(--tm-muted, #2D3E3A)',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <Edit3 size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteExpense(expense.id)}
+                            aria-label="Delete transaction"
+                            style={{
+                              width: '32px',
+                              height: '32px',
+                              borderRadius: '8px',
+                              border: '1px solid #FEE2E2',
+                              background: '#FFF5F5',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              color: '#DC2626',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
               <tfoot>
-                <tr>
-                  <td colSpan={4} style={{ padding: '14px 16px', fontWeight: 700, color: 'var(--text-secondary)', borderTop: '2px solid var(--border)' }}>
-                    Total ({filtered.length} items)
+                <tr
+                  style={{
+                    background: 'var(--tm-bg, #F4F6F1)',
+                    borderTop: '2px solid var(--tm-border, #D9E0DB)',
+                  }}
+                >
+                  <td
+                    colSpan={4}
+                    style={{
+                      padding: '16px 18px',
+                      fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                      fontWeight: 700,
+                      color: 'var(--tm-ink, #0F1F1C)',
+                    }}
+                  >
+                    NET SETTLED TOTAL ({filtered.length} TRANSACTIONS)
                   </td>
-                  <td style={{ textAlign: 'right', fontWeight: 800, fontSize: 16, color: 'var(--danger)', borderTop: '2px solid var(--border)' }}>
+                  <td
+                    className="num-tabular"
+                    style={{
+                      padding: '16px 18px',
+                      textAlign: 'right',
+                      fontWeight: 800,
+                      fontSize: '1.05rem',
+                      color: '#DC2626',
+                      fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                    }}
+                  >
                     -₹{total.toLocaleString('en-IN')}
                   </td>
-                  <td style={{ borderTop: '2px solid var(--border)' }} />
+                  <td />
                 </tr>
               </tfoot>
             </table>
           </div>
         )}
-      </div>
+      </Card>
 
-      {/* Add/Edit Modal */}
+      {/* Add / Edit Expense Modal */}
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editId ? 'Edit Expense' : 'Add Expense'}
+        title={editId ? 'Edit Ledger Record' : 'Record New Expense'}
         footer={
-          <>
-            <button onClick={() => setModalOpen(false)} className="btn btn-secondary">Cancel</button>
-            <button onClick={handleSubmit} className="btn btn-primary">
-              <Check size={16} /> {editId ? 'Update' : 'Add'} Expense
-            </button>
-          </>
+          <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', width: '100%' }}>
+            <Button onClick={() => setModalOpen(false)} variant="secondary" size="md">
+              Cancel
+            </Button>
+            <Button onClick={handleSubmit} variant="primary" size="md" icon={Check}>
+              {editId ? 'Update Record' : 'Record to Ledger'}
+            </Button>
+          </div>
         }
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div className="grid-responsive-2" style={{ gap: 12 }}>
-            <div className="form-group">
-              <label className="form-label">Amount (₹) *</label>
-              <input type="number" className="form-input" placeholder="0.00" value={form.amount} onChange={e => setForm(p => ({ ...p, amount: e.target.value }))} />
-              {errors.amount && <div className="form-error">{errors.amount}</div>}
-            </div>
-            <div className="form-group">
-              <label className="form-label">Category</label>
-              <select className="form-input form-select" value={form.category} onChange={e => setForm(p => ({ ...p, category: e.target.value }))}>
-                {CATEGORIES.map(c => <option key={c}>{c}</option>)}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <Input
+              label="Amount (₹) *"
+              type="number"
+              placeholder="0.00"
+              value={form.amount}
+              onChange={(e) => setForm((p) => ({ ...p, amount: e.target.value }))}
+              error={errors.amount}
+              required
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label
+                style={{
+                  fontSize: '0.8125rem',
+                  fontWeight: 600,
+                  fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                  letterSpacing: '0.04em',
+                  textTransform: 'uppercase',
+                  color: 'var(--tm-muted, #2D3E3A)',
+                }}
+              >
+                Category
+              </label>
+              <select
+                className="form-input form-select"
+                value={form.category}
+                onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}
+                style={{ minHeight: '44px', height: '44px' }}
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
-          <div className="form-group">
-            <label className="form-label">Description *</label>
-            <input className="form-input" placeholder="What did you spend on?" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} />
-            {errors.description && <div className="form-error">{errors.description}</div>}
-          </div>
-          <div className="grid-responsive-2" style={{ gap: 12 }}>
-            <div className="form-group">
-              <label className="form-label">Date *</label>
-              <input type="date" className="form-input" value={form.date} onChange={e => setForm(p => ({ ...p, date: e.target.value }))} />
-              {errors.date && <div className="form-error">{errors.date}</div>}
-            </div>
-            <div className="form-group">
-              <label className="form-label">Payment Method</label>
-              <select className="form-input form-select" value={form.paymentMethod} onChange={e => setForm(p => ({ ...p, paymentMethod: e.target.value }))}>
-                {PAYMENT_METHODS.map(m => <option key={m}>{m}</option>)}
+
+          <Input
+            label="Description *"
+            placeholder="e.g. Sunset Boat Cruise or IRCTC 3AC Ticket"
+            value={form.description}
+            onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+            error={errors.description}
+            required
+          />
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <Input
+              label="Date *"
+              type="date"
+              value={form.date}
+              onChange={(e) => setForm((p) => ({ ...p, date: e.target.value }))}
+              error={errors.date}
+              required
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label
+                style={{
+                  fontSize: '0.8125rem',
+                  fontWeight: 600,
+                  fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                  letterSpacing: '0.04em',
+                  textTransform: 'uppercase',
+                  color: 'var(--tm-muted, #2D3E3A)',
+                }}
+              >
+                Payment Method
+              </label>
+              <select
+                className="form-input form-select"
+                value={form.paymentMethod}
+                onChange={(e) => setForm((p) => ({ ...p, paymentMethod: e.target.value }))}
+                style={{ minHeight: '44px', height: '44px' }}
+              >
+                {PAYMENT_METHODS.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
+
           {trips.length > 0 && (
-            <div className="form-group">
-              <label className="form-label">Trip</label>
-              <select className="form-input form-select" value={form.tripId} onChange={e => setForm(p => ({ ...p, tripId: e.target.value }))}>
-                <option value="">Select Trip</option>
-                {trips.map(t => <option key={t.id} value={t.id}>{t.destination} ({t.startDate})</option>)}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label
+                style={{
+                  fontSize: '0.8125rem',
+                  fontWeight: 600,
+                  fontFamily: 'var(--font-mono, "JetBrains Mono", monospace)',
+                  letterSpacing: '0.04em',
+                  textTransform: 'uppercase',
+                  color: 'var(--tm-muted, #2D3E3A)',
+                }}
+              >
+                Associated Expedition
+              </label>
+              <select
+                className="form-input form-select"
+                value={form.tripId}
+                onChange={(e) => setForm((p) => ({ ...p, tripId: e.target.value }))}
+                style={{ minHeight: '44px', height: '44px' }}
+              >
+                <option value="">Default Active Expedition</option>
+                {trips.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.destination} ({t.startDate})
+                  </option>
+                ))}
               </select>
             </div>
           )}

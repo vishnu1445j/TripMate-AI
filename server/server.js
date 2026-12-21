@@ -3,7 +3,16 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Ensure .env is resolved correctly whether run from root or server directory
+dotenv.config({ path: path.resolve(__dirname, '.env') });
+dotenv.config();
 
 import { connectDB, getDBStatus } from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
@@ -11,8 +20,6 @@ import tripRoutes from './routes/tripRoutes.js';
 import expenseRoutes from './routes/expenseRoutes.js';
 import researchRoutes from './routes/researchRoutes.js';
 import { requireDB } from './middleware/dbCheck.js';
-
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
