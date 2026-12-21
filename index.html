@@ -10,15 +10,7 @@
     <meta property="og:title" content="TripMate: trip planner and budget for travel in India" />
     <meta property="og:description" content="Plan each day, compare fares and track every rupee you spend." />
     <meta property="og:type" content="website" />
-    <script>
-      // Runs before the first paint, so a dark page never flashes white.
-      try {
-        if (localStorage.getItem('tripmate-theme') === 'dark') {
-          document.documentElement.dataset.theme = 'dark';
-          document.querySelector('meta[name=theme-color]').content = '#0b161a';
-        }
-      } catch {}
-    </script>
+    <script src="/theme.js"></script>
   </head>
   <body>
     <div id="root"></div>

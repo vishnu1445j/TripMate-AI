@@ -5,7 +5,6 @@ import { createApp } from '../app.js';
 import { connectDB } from '../config/db.js';
 import { parseEnv } from '../config/env.js';
 
-export const ORIGIN = 'http://localhost:5173';
 export const PASSWORD = 'correct-horse-1';
 
 const realFetch = globalThis.fetch;
@@ -41,7 +40,6 @@ export async function startApi({ limits = { apiLimit: 10_000, loginLimit: 10_000
     NODE_ENV: 'test',
     MONGODB_URI: mongo.getUri('tripmate-test'),
     JWT_SECRET: randomBytes(32).toString('hex'),
-    CLIENT_ORIGINS: ORIGIN,
     ...overrides,
   });
   await connectDB(env.MONGODB_URI);
@@ -90,7 +88,7 @@ export async function startApi({ limits = { apiLimit: 10_000, loginLimit: 10_000
     await mongo.stop();
   }
 
-  return { client, signedIn, stop };
+  return { client, signedIn, stop, origin: new URL(base).origin };
 }
 
 export const tripInput = (overrides) => ({

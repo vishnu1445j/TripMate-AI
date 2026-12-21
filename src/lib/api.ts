@@ -1,4 +1,3 @@
-const BASE_URL = import.meta.env.VITE_API_URL || '/api';
 const TIMEOUT_MS = 20_000;
 
 /** status 0 means the server could not be reached at all. */
@@ -18,7 +17,7 @@ type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: un
 export async function api<T>(path: string, { method = 'GET', body, timeoutMs = TIMEOUT_MS }: Options = {}): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(BASE_URL + path, {
+    response = await fetch(`/api${path}`, {
       method,
       credentials: 'include',
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },

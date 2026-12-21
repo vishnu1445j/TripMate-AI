@@ -29,7 +29,8 @@ const envSchema = z.object({
   SERPAPI_KEY: z.string().trim().default(''),
   // Trains and their fares, through railcore.tech. Without it people get an estimate and a link.
   RAILCORE_KEY: z.string().trim().default(''),
-  CLIENT_ORIGINS: z.string().default('http://localhost:5173').transform(list),
+  // How many proxies of the host are in front of this server. Too low: all visitors share one login limit.
+  PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(1),
 });
 
 export function parseEnv(source) {

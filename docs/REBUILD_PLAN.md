@@ -167,8 +167,10 @@ Darek phase na ante app chalti hovi joie.
 - Accessibility, dark mode, page dith alag JavaScript. Pehlo load: landing 138 KB, login 173 KB, trips 184 KB (gzip JS ane CSS).
 - *Puru kyare:* pehlo load gzip 200 KB thi ochho.
 
-**Phase 6: Juno code kadhvo ane deploy**
-- Firebase ane `scratch/` kadhva. README ane deployment guide nava.
+**Phase 6: Juno code kadhvo ane deploy** (code taiyar, 21 Dec 2026; live karvanu baki)
+- Firebase, Vercel ane `scratch/` kadhi nakhya. README ane `docs/DEPLOYMENT.md` nava.
+- Production ma ek j server website ane API banne aape chhe (`server/middleware/website.js`), etle CORS ane `CLIENT_ORIGINS` nathi.
+- Baki: Atlas ane Render account (tame), `rebuild` ne `main` ma merge, live tapas ane `PROXY_HOPS`.
 - *Puru kyare:* live site par signup thi expense sudhi no aakho flow chale.
 
 ---

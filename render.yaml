@@ -1,0 +1,20 @@
+# Render reads this file to create the live site. Steps: docs/DEPLOYMENT.md
+services:
+  - type: web
+    name: tripmate
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --include=dev && npm ci --omit=dev --prefix server && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      # sync: false means that Render asks for the value. Never write it here.
+      - key: MONGODB_URI
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

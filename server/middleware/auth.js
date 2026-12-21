@@ -10,7 +10,7 @@ export function createAuth(env) {
   const cookieOptions = {
     httpOnly: true,
     secure: env.isProd,
-    sameSite: env.isProd ? 'none' : 'lax',
+    sameSite: 'lax',
     path: '/',
   };
 

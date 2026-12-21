@@ -1,5 +1,4 @@
 import cookieParser from 'cookie-parser';
-import cors from 'cors';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
@@ -7,6 +6,7 @@ import { isDBConnected } from './config/db.js';
 import { createAuth } from './middleware/auth.js';
 import { errorHandler, routeNotFound } from './middleware/errors.js';
 import { checkOrigin } from './middleware/origin.js';
+import { website } from './middleware/website.js';
 import { authRoutes } from './routes/auth.js';
 import { expenseRoutes } from './routes/expenses.js';
 import { placeRoutes } from './routes/places.js';
@@ -20,8 +20,11 @@ const WINDOW_MS = 15 * 60 * 1000;
 const limiter = (limit, message, options) =>
   rateLimit({ windowMs: WINDOW_MS, limit, standardHeaders: true, legacyHeaders: false, message: { message }, ...options });
 
-/** Builds the API without connecting or listening, so tests can use it directly. */
-export function createApp(env, { apiLimit = 600, loginLimit = 20, aiLimit = 30, priceLimit = 20 } = {}) {
+/**
+ * Builds the app without connecting or listening, so tests can use it directly.
+ * webDir: the built website. Without it there is only the API, as in development.
+ */
+export function createApp(env, { apiLimit = 600, loginLimit = 20, aiLimit = 30, priceLimit = 20, webDir } = {}) {
   const app = express();
   const auth = createAuth(env);
   const ai = createAI(env);
@@ -29,10 +32,9 @@ export function createApp(env, { apiLimit = 600, loginLimit = 20, aiLimit = 30, 
   const trains = createTrains(env);
 
   app.disable('x-powered-by');
-  app.set('trust proxy', 1); // One proxy (Render, Railway) in front: needed for the real client IP.
+  app.set('trust proxy', env.PROXY_HOPS); // Needed for the real address of a visitor.
 
   app.use(helmet());
-  app.use(cors({ origin: env.CLIENT_ORIGINS, credentials: true }));
 
   app.get('/api/health', (req, res) => {
     const connected = isDBConnected();
@@ -40,7 +42,7 @@ export function createApp(env, { apiLimit = 600, loginLimit = 20, aiLimit = 30, 
   });
 
   app.use('/api', limiter(apiLimit, 'Too many requests. Please wait a few minutes.'));
-  app.use(checkOrigin(env.CLIENT_ORIGINS));
+  app.use(checkOrigin);
   app.use(cookieParser());
   app.use(express.json({ limit: '200kb' }));
 
@@ -65,6 +67,8 @@ export function createApp(env, { apiLimit = 600, loginLimit = 20, aiLimit = 30, 
 
   app.get('/api/ai', auth.requireUser, (req, res) => res.json({ enabled: ai.enabled }));
 
+  app.use('/api', routeNotFound);
+  if (webDir) app.use(website(webDir));
   app.use(routeNotFound);
   app.use(errorHandler);
   return app;
