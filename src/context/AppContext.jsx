@@ -5,27 +5,10 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { generateTripResearch, calculateFullBudget, DEFAULT_SEARCH_PARAMS, cleanCityName } from '../services/travelResearchEngine';
 import {
-  registerWithEmail,
-  loginWithEmail,
-  loginWithGoogle,
-  logoutUser,
-  subscribeToAuth,
-  cloudSaveTrip,
-  cloudFetchTrips,
-  cloudDeleteTrip,
-  cloudSaveExpense,
-  cloudFetchExpenses,
-  cloudDeleteExpense,
-  cloudSaveResearch,
-  cloudFetchResearch,
-  isLiveFirebaseConfig
-} from '../services/firebase';
-import {
   authAPI,
   tripsAPI,
   expensesAPI,
-  researchAPI,
-  checkBackendHealth,
+  plansAPI,
   setUnauthorizedHandler
 } from '../services/api';
 
@@ -54,14 +37,18 @@ const DESTINATIONS = [
   { id: 'd4', name: 'Jaipur', country: 'India', estimatedCost: 15000, duration: '4 Days', category: 'Cultural', rating: 4.7, description: 'The Pink City — majestic Amer Fort, Hawa Mahal, colorful bazaars, and royal Rajasthani dining.', bestTime: 'Oct – Mar', dailyCost: 3200, activities: ['Amer Fort', 'City Palace', 'Hawa Mahal', 'Nahargarh Sunset', 'Johari Bazaar'], tips: ['Bargain at local bazaars', 'Try Dal Baati Churma and Pyaaz Kachori'], image: 'https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?w=600&q=80' },
 ];
 
-const MONTHLY_SPENDING = [
-  { month: 'Apr', amount: 5200 },
-  { month: 'May', amount: 16800 },
-  { month: 'Jun', amount: 4200 },
-  { month: 'Jul', amount: 8900 },
-  { month: 'Aug', amount: 14500 },
-  { month: 'Sep', amount: 18500 },
-];
+// Last six months of real spending, for the old charts.
+function getMonthlySpending(expenses) {
+  const now = new Date();
+  return Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - 5 + index, 1);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    return {
+      month: date.toLocaleString('en-IN', { month: 'short' }),
+      amount: expenses.filter((e) => e.date.startsWith(key)).reduce((sum, e) => sum + e.amount, 0),
+    };
+  });
+}
 
 // ---- Provider ----
 export function AppProvider({ children }) {
@@ -70,7 +57,7 @@ export function AppProvider({ children }) {
   const [trips, setTrips] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [destinations] = useState(DESTINATIONS);
-  const [monthlySpending] = useState(MONTHLY_SPENDING);
+  const monthlySpending = useMemo(() => getMonthlySpending(expenses), [expenses]);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [isCloudSyncing] = useState(false);
@@ -79,7 +66,6 @@ export function AppProvider({ children }) {
   });
   const [toasts, setToasts] = useState([]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [backendStatus, setBackendStatus] = useState({ online: false, database: 'disconnected' });
 
   // ---- AI Travel Research & Customer Choices State ----
   const [researchParams, setResearchParams] = useState(DEFAULT_SEARCH_PARAMS);
@@ -118,74 +104,50 @@ export function AppProvider({ children }) {
     });
   }, [showToast]);
 
-  // Purge any legacy token from localStorage to close the XSS vector
-  useEffect(() => {
-    localStorage.removeItem('tripmate_jwt_token');
+  const loadUserData = useCallback(async () => {
+    const [{ trips: savedTrips }, { expenses: savedExpenses }] = await Promise.all([
+      tripsAPI.getTrips(),
+      expensesAPI.getExpenses(),
+    ]);
+    setTrips(savedTrips);
+    setExpenses(savedExpenses);
+
+    // Bring back the plan of the trip that was saved last.
+    const [latest] = [...savedTrips].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    if (!latest) return;
+    const plan = await plansAPI.getForTrip(latest.id).catch(() => null);
+    if (!plan?.researchData) return;
+    setResearchParams(plan.params);
+    setResearchData(plan.researchData);
+    setSelectedTransport(plan.selected.transport);
+    setSelectedHotel(plan.selected.hotel);
+    setSelectedLocalTransport(plan.selected.localTransport);
+    setSelectedFoodTier(plan.selected.foodTier);
+    setSelectedAttractions(plan.selected.attractions);
+    setCustomItinerary(plan.researchData.itineraryDays);
   }, []);
 
-  // Probe Backend health and verify httpOnly session cookie on startup
+  // Check the session cookie on startup
   useEffect(() => {
     let isMounted = true;
 
     async function initApp() {
       try {
-        const status = await checkBackendHealth();
+        const me = await authAPI.getMe();
+        await loadUserData();
         if (!isMounted) return;
-        setBackendStatus(status);
-
-        if (status.online) {
-          try {
-            const me = await authAPI.getMe();
-            if (me && me.user && isMounted) {
-              setUser(me.user); // Direct assignment, avoids leaking fields between users
-              setIsLoggedIn(true);
-
-              const [dbTrips, dbExpenses, latestResearch] = await Promise.all([
-                tripsAPI.getTrips().catch(() => null),
-                expensesAPI.getExpenses().catch(() => null),
-                researchAPI.getLatestPlan().catch(() => null),
-              ]);
-
-              if (dbTrips?.trips && isMounted) {
-                setTrips(dbTrips.trips);
-              }
-              if (dbExpenses?.expenses && isMounted) {
-                setExpenses(dbExpenses.expenses);
-              }
-              if (latestResearch?.plan?.researchData && isMounted) {
-                const lp = latestResearch.plan;
-                setResearchParams({
-                  from: lp.from,
-                  destination: lp.destination,
-                  startDate: lp.startDate,
-                  endDate: lp.endDate,
-                  travelers: lp.travelers,
-                  budget: lp.budget,
-                  style: lp.travelStyle,
-                  interests: lp.interests,
-                });
-                setResearchData(lp.researchData);
-              }
-            }
-          } catch {
-            // Not authenticated or session expired - remain logged out cleanly
-          }
-        }
+        setUser(me.user);
+        setIsLoggedIn(true);
       } catch (err) {
-        console.warn('[TripMate Boot Note]:', err.message);
+        if (err.status !== 401) console.error('Could not load your account:', err.message);
       } finally {
-        if (isMounted) {
-          setIsAuthLoading(false);
-        }
+        if (isMounted) setIsAuthLoading(false);
       }
     }
 
     initApp();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    return () => { isMounted = false; };
+  }, [loadUserData]);
 
   // Sync theme with DOM
   useEffect(() => {
@@ -202,309 +164,115 @@ export function AppProvider({ children }) {
     setTheme(prev => prev === 'dark' ? 'light' : 'dark');
   }, []);
 
-  // Expense CRUD with Rollback on Failure and Side Effects outside Updaters
-  const addExpense = useCallback((expense) => {
-    const tempId = expense.id || `e${Date.now()}`;
-    const newExp = {
-      ...expense,
-      id: tempId,
-      date: expense.date || new Date().toISOString().split('T')[0],
-      paymentMethod: expense.paymentMethod === 'UPI' ? 'UPI / GPay' : (expense.paymentMethod || 'UPI / GPay'),
-    };
-    setExpenses(prev => [newExp, ...prev]);
+  // Every change goes to the server first, and the screen shows what was really saved.
+  const refreshTrips = useCallback(async () => {
+    setTrips((await tripsAPI.getTrips()).trips);
+  }, []);
 
-    const uid = user?.uid || user?.id;
-    if (uid) cloudSaveExpense(uid, newExp);
-
-    expensesAPI.createExpense(newExp)
-      .then((res) => {
-        if (res?.expense?._id) {
-          setExpenses(prev => prev.map(e => e.id === tempId ? { ...e, id: res.expense._id, _id: res.expense._id } : e));
-        }
-      })
-      .catch((err) => {
-        if (!err?.isAuthError) {
-          setExpenses(prev => prev.filter(e => e.id !== tempId)); // Rollback
-          showToast('Could not save expense to server. Rolled back.', 'error');
-        }
-      });
-    return newExp;
-  }, [user, showToast]);
-
-  const updateExpense = useCallback((id, data) => {
-    let target = null;
-    let previous = null;
-
-    setExpenses(prev => {
-      previous = prev;
-      const updated = prev.map(e => (e.id === id || e._id === id) ? { ...e, ...data } : e);
-      target = updated.find(e => e.id === id || e._id === id);
-      return updated;
-    });
-
-    if (!target) return;
-    showToast('Expense updated!', 'success');
-
-    const uid = user?.uid || user?.id;
-    if (uid) cloudSaveExpense(uid, target);
-
-    expensesAPI.updateExpense(id, target).catch((err) => {
-      if (!err?.isAuthError) {
-        setExpenses(previous); // Rollback optimistic update
-        showToast('Could not save expense change to server. Rolled back.', 'error');
-      }
-    });
-  }, [user, showToast]);
-
-  const deleteExpense = useCallback((id) => {
-    let removedItem = null;
-    setExpenses(prev => {
-      removedItem = prev.find(e => e.id === id || e._id === id);
-      return prev.filter(e => e.id !== id && e._id !== id);
-    });
-    showToast('Expense deleted.', 'warning');
-
-    const uid = user?.uid || user?.id;
-    if (uid) cloudDeleteExpense(uid, id);
-
-    expensesAPI.deleteExpense(id).catch((err) => {
-      if (!err?.isAuthError) {
-        if (removedItem) setExpenses(prev => [removedItem, ...prev]); // Rollback
-        showToast('Could not delete expense on server. Rolled back.', 'error');
-      }
-    });
-  }, [user, showToast]);
-
-  // Trip CRUD with Rollback on Failure and Side Effects outside Updaters
-  const addTrip = useCallback((trip) => {
-    const tempId = trip.id || `t${Date.now()}`;
-    const newTrip = {
-      ...trip,
-      id: tempId,
-      status: trip.status || 'upcoming',
-      from: cleanCityName(trip.from || trip.origin || 'Mumbai'),
-      destination: cleanCityName(trip.destination || 'Bhavnagar'),
-      origin: cleanCityName(trip.from || trip.origin || 'Mumbai')
-    };
-    setTrips(prev => [newTrip, ...prev]);
-
-    const uid = user?.uid || user?.id;
-    if (uid) cloudSaveTrip(uid, newTrip);
-
-    tripsAPI.createTrip(newTrip)
-      .then((res) => {
-        if (res?.trip?._id) {
-          setTrips(prev => prev.map(t => t.id === tempId ? { ...t, id: res.trip._id, _id: res.trip._id } : t));
-        }
-      })
-      .catch((err) => {
-        if (!err?.isAuthError) {
-          setTrips(prev => prev.filter(t => t.id !== tempId)); // Rollback
-          showToast('Could not save trip to server. Rolled back.', 'error');
-        }
-      });
-    return newTrip;
-  }, [user, showToast]);
-
-  const updateTrip = useCallback((id, data) => {
-    let target = null;
-    let previous = null;
-
-    setTrips(prev => {
-      previous = prev;
-      const updated = prev.map(t => (t.id === id || t._id === id) ? { ...t, ...data } : t);
-      target = updated.find(t => t.id === id || t._id === id);
-      return updated;
-    });
-
-    if (!target) return;
-    showToast('Trip updated!', 'success');
-
-    const uid = user?.uid || user?.id;
-    if (uid) cloudSaveTrip(uid, target);
-
-    tripsAPI.updateTrip(id, target).catch((err) => {
-      if (!err?.isAuthError) {
-        setTrips(previous); // Rollback
-        showToast('Could not update trip on server. Rolled back.', 'error');
-      }
-    });
-  }, [user, showToast]);
-
-  const deleteTrip = useCallback((id) => {
-    let removedItem = null;
-    setTrips(prev => {
-      removedItem = prev.find(t => t.id === id || t._id === id);
-      return prev.filter(t => t.id !== id && t._id !== id);
-    });
-    showToast('Trip deleted.', 'warning');
-
-    const uid = user?.uid || user?.id;
-    if (uid) cloudDeleteTrip(uid, id);
-
-    tripsAPI.deleteTrip(id).catch((err) => {
-      if (!err?.isAuthError) {
-        if (removedItem) setTrips(prev => [removedItem, ...prev]); // Rollback
-        showToast('Could not delete trip on server. Rolled back.', 'error');
-      }
-    });
-  }, [user, showToast]);
-
-  // Auth Methods with Strict Error Gating
-  const register = useCallback(async ({ name, email, password }) => {
-    if (!email || !password) {
-      return { success: false, error: 'Email and password are required' };
-    }
-
+  const attempt = useCallback(async (action, successMessage) => {
     try {
-      const res = await authAPI.register({ name, email, password });
-      if (res && res.user) {
-        setUser(res.user);
-        setIsLoggedIn(true);
-        showToast(`Account created! Welcome, ${res.user.name || 'Traveler'}! 🚀`, 'success');
-        return { success: true };
-      }
+      const result = await action();
+      if (successMessage) showToast(successMessage, 'success');
+      return result ?? true;
     } catch (err) {
-      // Only fall back if the backend is completely unreachable, never on 400 user exists
-      if (!err?.isNetworkError) {
-        showToast(err.message || 'Registration failed', 'error');
-        return { success: false, error: err.message };
-      }
-      console.warn('Server unreachable, attempting Firebase offline fallback:', err.message);
+      if (err.status !== 401) showToast(err.message, 'error');
+      return null;
     }
-
-    const result = await registerWithEmail(name, email, password);
-    if (result.error) {
-      showToast(result.error, 'error');
-      return { success: false, error: result.error };
-    }
-    setUser(result.user);
-    setIsLoggedIn(true);
-    showToast(`Account created! Welcome, ${result.user.name || 'Traveler'}! 🚀`, 'success');
-    return { success: true };
   }, [showToast]);
 
-  const login = useCallback(async (credentials) => {
-    const { email, password } = credentials || {};
-    if (!email || !password) {
-      return { success: false, error: 'Email and password are required' };
-    }
+  const addExpense = useCallback((data) => attempt(async () => {
+    const { expense } = await expensesAPI.createExpense(data);
+    setExpenses(prev => [expense, ...prev]);
+    await refreshTrips();
+    return expense;
+  }, 'Expense added.'), [attempt, refreshTrips]);
 
+  const updateExpense = useCallback((id, data) => attempt(async () => {
+    const { expense } = await expensesAPI.updateExpense(id, data);
+    setExpenses(prev => prev.map(e => e.id === id ? expense : e));
+    await refreshTrips();
+    return expense;
+  }, 'Expense updated.'), [attempt, refreshTrips]);
+
+  const deleteExpense = useCallback((id) => attempt(async () => {
+    await expensesAPI.deleteExpense(id);
+    setExpenses(prev => prev.filter(e => e.id !== id));
+    await refreshTrips();
+  }, 'Expense deleted.'), [attempt, refreshTrips]);
+
+  const addTrip = useCallback((data) => attempt(async () => {
+    const { trip } = await tripsAPI.createTrip(data);
+    setTrips(prev => [trip, ...prev]);
+    return trip;
+  }, 'Trip added.'), [attempt]);
+
+  const updateTrip = useCallback((id, data) => attempt(async () => {
+    const { trip } = await tripsAPI.updateTrip(id, data);
+    setTrips(prev => prev.map(t => t.id === id ? trip : t));
+    return trip;
+  }, 'Trip updated.'), [attempt]);
+
+  const deleteTrip = useCallback((id) => attempt(async () => {
+    await tripsAPI.deleteTrip(id);
+    setTrips(prev => prev.filter(t => t.id !== id));
+    setExpenses(prev => prev.filter(e => e.tripId !== id));
+  }, 'Trip deleted.'), [attempt]);
+
+  const enter = useCallback(async (authRequest, message) => {
     try {
-      const res = await authAPI.login({ email, password });
-      if (res && res.user) {
-        setUser(res.user);
-        setIsLoggedIn(true);
-        showToast(`Welcome back, ${res.user.name || 'Traveler'}! 👋`, 'success');
-
-        try {
-          const [dbTrips, dbExpenses] = await Promise.all([
-            tripsAPI.getTrips().catch(() => null),
-            expensesAPI.getExpenses().catch(() => null)
-          ]);
-          if (dbTrips?.trips) setTrips(dbTrips.trips);
-          if (dbExpenses?.expenses) setExpenses(dbExpenses.expenses);
-        } catch (e) {
-          console.warn('Data fetch note:', e.message);
-        }
-        return { success: true };
-      }
+      const res = await authRequest();
+      await loadUserData();
+      setUser(res.user);
+      setIsLoggedIn(true);
+      showToast(`${message}, ${res.user.name}!`, 'success');
+      return { success: true };
     } catch (err) {
-      // Only fall back to Firebase if the server is completely unreachable (network error),
-      // NEVER on a real rejection like 401 Invalid Credentials or 429 Rate Limited.
-      if (!err?.isNetworkError) {
-        showToast(err.message || 'Login failed', 'error');
-        return { success: false, error: err.message };
-      }
-      console.warn('Server unreachable, attempting Firebase offline fallback:', err.message);
-    }
-
-    const result = await loginWithEmail(email, password);
-    if (result.error) {
-      showToast(result.error, 'error');
-      return { success: false, error: result.error };
-    }
-    setUser(result.user);
-    setIsLoggedIn(true);
-    showToast(`Welcome back, ${result.user.name || 'Traveler'}! 👋`, 'success');
-    return { success: true };
-  }, [showToast]);
-
-  // Google Sign-in creates/authenticates a MongoDB user and issues a session cookie
-  const loginGoogle = useCallback(async () => {
-    const result = await loginWithGoogle();
-    if (result.error) {
-      showToast(result.error, 'error');
-      return { success: false, error: result.error };
-    }
-
-    try {
-      const res = await authAPI.googleLogin({
-        email: result.user.email,
-        name: result.user.name,
-        avatar: result.user.avatar || '',
-      });
-      if (res?.user) {
-        setUser(res.user);
-        setIsLoggedIn(true);
-        showToast(`Signed in with Google! Welcome, ${res.user.name}! ✨`, 'success');
-
-        const [dbTrips, dbExpenses] = await Promise.all([
-          tripsAPI.getTrips().catch(() => null),
-          expensesAPI.getExpenses().catch(() => null),
-        ]);
-        if (dbTrips?.trips) setTrips(dbTrips.trips);
-        if (dbExpenses?.expenses) setExpenses(dbExpenses.expenses);
-        return { success: true };
-      }
-    } catch (err) {
-      showToast(err.message || 'Server Google authentication failed', 'error');
+      showToast(err.message, 'error');
       return { success: false, error: err.message };
     }
+  }, [loadUserData, showToast]);
+
+  const register = useCallback(({ name, email, password }) =>
+    enter(() => authAPI.register({ name, email, password }), 'Welcome'), [enter]);
+
+  const login = useCallback(({ email, password }) =>
+    enter(() => authAPI.login({ email, password }), 'Welcome back'), [enter]);
+
+  const loginGoogle = useCallback(async () => {
+    const error = 'Google sign-in is not set up yet. Please use your email and password.';
+    showToast(error, 'warning');
+    return { success: false, error };
   }, [showToast]);
 
-  const updateUser = useCallback((data) => {
-    setUser(prev => ({ ...prev, ...data }));
-    authAPI.updateProfile(data).catch((err) => {
-      if (!err?.isAuthError) {
-        showToast('Could not update profile on server.', 'error');
-      }
-    });
-    showToast('Profile updated!', 'success');
-  }, [showToast]);
+  const updateUser = useCallback((data) => attempt(async () => {
+    const { user: saved } = await authAPI.updateProfile(data);
+    setUser(saved);
+    return saved;
+  }, 'Profile updated.'), [attempt]);
 
-  const logout = useCallback(async () => {
-    try {
-      await authAPI.logout();
-    } catch (e) {
-      console.warn('Logout API error:', e.message);
-    }
-    await logoutUser();
+  const clearSession = useCallback(() => {
     setIsLoggedIn(false);
     setUser(null);
     setTrips([]);
     setExpenses([]);
-    showToast('Logged out successfully.', 'info');
-  }, [showToast]);
+  }, []);
+
+  const logout = useCallback(() => attempt(async () => {
+    await authAPI.logout();
+    clearSession();
+  }, 'Signed out.'), [attempt, clearSession]);
 
   const deleteAccount = useCallback(async (password) => {
     try {
-      const res = await authAPI.deleteAccount(password);
-      if (res?.success) {
-        await logoutUser();
-        setIsLoggedIn(false);
-        setUser(null);
-        setTrips([]);
-        setExpenses([]);
-        showToast('Account and all associated travel data have been permanently deleted.', 'info');
-        return { success: true };
-      }
-      return { success: false, message: res?.message || 'Failed to delete account' };
+      await authAPI.deleteAccount(password);
+      clearSession();
+      showToast('Your account and all its data were deleted.', 'info');
+      return { success: true };
     } catch (err) {
-      showToast(err.message || 'Failed to delete account', 'error');
-      return { success: false, error: err.message };
+      showToast(err.message, 'error');
+      return { success: false, error: err.message, message: err.message };
     }
-  }, [showToast]);
+  }, [clearSession, showToast]);
 
   // Live Budget recalculation using authoritative duration from researchParams
   const budgetCalculations = useMemo(() => {
@@ -621,7 +389,7 @@ export function AppProvider({ children }) {
       status: 'active',
       image: selectedHotel?.image || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80',
       categories: {
-        transportation: { estimated: budgetCalculations.categories.transportation, actual: 0 },
+        transportation: { estimated: budgetCalculations.categories.transportation + budgetCalculations.categories.localTransport, actual: 0 },
         accommodation: { estimated: budgetCalculations.categories.accommodation, actual: 0 },
         food: { estimated: budgetCalculations.categories.food, actual: 0 },
         activities: { estimated: budgetCalculations.categories.activities, actual: 0 },
@@ -630,55 +398,22 @@ export function AppProvider({ children }) {
       },
     };
 
-    try {
-      const tripRes = await tripsAPI.createTrip(tripPayload);
-      const createdTrip = tripRes?.trip;
-      if (!createdTrip?._id) {
-        throw new Error('Server did not return a valid trip ID');
-      }
-
-      const normalizedTrip = { ...createdTrip, id: createdTrip._id };
-      setTrips(prev => [normalizedTrip, ...prev]);
-
-      const uid = user?.uid || user?.id;
-      if (uid) cloudSaveTrip(uid, normalizedTrip);
-
-      // Seed initial transport commitment into expenses using the real server-assigned trip _id
-      addExpense({
-        tripId: createdTrip._id,
-        category: 'Transportation',
-        amount: selectedTransport?.totalPrice || 2500,
-        description: `${selectedTransport?.type || 'Transit'}: ${selectedTransport?.provider || 'Booking'} (${from} ➔ ${destination})`,
-        date: researchParams.startDate,
-        paymentMethod: 'UPI / GPay'
-      });
-
-      // Persist research plan linked to the real server trip ID
-      await researchAPI.saveForTrip(createdTrip._id, {
-        from,
-        destination,
-        budget: researchParams.budget,
-        travelers: researchParams.travelers,
-        travelStyle: selectedFoodTier,
-        startDate: researchParams.startDate,
-        endDate: researchParams.endDate,
-        interests: researchParams.interests,
-        researchData,
-        selectedOptions: {
-          transport: selectedTransport,
-          hotel: selectedHotel,
-          localTransport: selectedLocalTransport,
-          foodTier: selectedFoodTier,
-        }
-      });
-
-      showToast(`🎉 Trip from ${from} to ${destination} saved! Tracking active.`, 'success');
-      return normalizedTrip;
-    } catch (err) {
-      showToast(err.message || 'Could not save trip to server.', 'error');
-      return null;
-    }
-  }, [researchData, budgetCalculations, researchParams, selectedTransport, selectedHotel, selectedLocalTransport, selectedFoodTier, addExpense, user, showToast]);
+    const trip = await addTrip(tripPayload);
+    if (!trip) return null;
+    // Planned transport is an estimate, not an expense: nothing has been paid yet.
+    await attempt(() => plansAPI.saveForTrip(trip.id, {
+      params: researchParams,
+      researchData,
+      selected: {
+        transport: selectedTransport,
+        hotel: selectedHotel,
+        localTransport: selectedLocalTransport,
+        foodTier: selectedFoodTier,
+        attractions: selectedAttractions,
+      },
+    }));
+    return trip;
+  }, [researchData, budgetCalculations, researchParams, selectedTransport, selectedHotel, selectedLocalTransport, selectedFoodTier, selectedAttractions, addTrip, attempt]);
 
   // Dynamic AI Advisor instruction applier with correct math and null guards
   const applyAiAdvice = useCallback((instruction) => {
@@ -748,7 +483,6 @@ export function AppProvider({ children }) {
     destinations,
     monthlySpending,
     isLoggedIn, isAuthLoading, login, logout, deleteAccount, register, loginGoogle, isCloudSyncing,
-    backendStatus,
     theme, toggleTheme,
     toasts, showToast, removeToast,
     sidebarOpen, setSidebarOpen,
@@ -773,7 +507,6 @@ export function AppProvider({ children }) {
     destinations,
     monthlySpending,
     isLoggedIn, isAuthLoading, login, logout, deleteAccount, register, loginGoogle, isCloudSyncing,
-    backendStatus,
     theme, toggleTheme,
     toasts, showToast, removeToast,
     sidebarOpen,

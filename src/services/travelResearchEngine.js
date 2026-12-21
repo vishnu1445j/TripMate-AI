@@ -24,7 +24,7 @@ export function getInitialTripDates(days = 2) {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const end = new Date(tomorrow);
-  end.setDate(end.getDate() + Math.max(1, days));
+  end.setDate(end.getDate() + Math.max(0, days - 1)); // The first day counts too
 
   return {
     startDate: tomorrow.toISOString().split('T')[0],

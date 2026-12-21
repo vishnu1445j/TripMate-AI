@@ -1,25 +1,32 @@
 {
   "name": "tripmate-backend",
   "version": "1.0.0",
-  "description": "Node.js Express MongoDB backend for TripMate AI",
+  "description": "TripMate AI API",
   "main": "server.js",
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "db": "node scripts/dev-db.js",
+    "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {
-    "bcryptjs": "^2.4.3",
+    "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^16.6.1",
-    "express": "^4.22.3",
+    "express": "^5.3.0",
     "express-rate-limit": "^8.7.0",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^8.24.4"
+    "mongoose": "^9.13.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "mongodb-memory-server": "^11.2.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20.11"
   }
 }

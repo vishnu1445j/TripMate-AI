@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   User, Camera, Bell, Shield, Palette, LogOut, ChevronRight,
-  CheckCircle2, Server, Database, Check, Settings
+  CheckCircle2, Check, Settings
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import PageHeader from '../components/ui/PageHeader';
@@ -16,7 +16,7 @@ const SECTIONS = [
 ];
 
 export default function Profile() {
-  const { user, updateUser, logout, backendStatus } = useApp();
+  const { user, updateUser, logout } = useApp();
   const [activeSection, setActiveSection] = useState('profile');
   const [form, setForm] = useState({
     name: user?.name || '',
@@ -169,45 +169,6 @@ export default function Profile() {
             >
               <LogOut size={16} /> Sign Out
             </button>
-          </Card>
-
-          {/* Backend & Database Telemetry */}
-          <Card style={{ padding: '16px' }}>
-            <div style={{ fontSize: 11, fontWeight: 700, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)', marginBottom: 12 }}>
-              SYSTEM TELEMETRY
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--ink)', fontWeight: 500 }}>
-                <Database size={13} color="var(--accent-teal)" /> MongoDB
-              </div>
-              <span style={{
-                fontSize: 10,
-                fontFamily: 'var(--font-mono)',
-                padding: '2px 8px',
-                borderRadius: 'var(--radius-pill)',
-                background: backendStatus?.database === 'connected' ? 'var(--soft-teal)' : 'var(--soft-saffron)',
-                color: backendStatus?.database === 'connected' ? 'var(--accent-teal)' : 'var(--saffron-text)',
-                fontWeight: 700
-              }}>
-                {backendStatus?.database === 'connected' ? 'ONLINE' : 'STANDBY'}
-              </span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--ink)', fontWeight: 500 }}>
-                <Server size={13} color="var(--accent-teal)" /> Express API
-              </div>
-              <span style={{
-                fontSize: 10,
-                fontFamily: 'var(--font-mono)',
-                padding: '2px 8px',
-                borderRadius: 'var(--radius-pill)',
-                background: backendStatus?.online ? 'var(--soft-teal)' : 'var(--soft-saffron)',
-                color: backendStatus?.online ? 'var(--accent-teal)' : 'var(--saffron-text)',
-                fontWeight: 700
-              }}>
-                {backendStatus?.online ? 'PORT 5000' : 'STANDBY'}
-              </span>
-            </div>
           </Card>
         </div>
 

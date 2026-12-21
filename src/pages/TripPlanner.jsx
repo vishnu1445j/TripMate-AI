@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getInitialTripDates, cleanCityName } from '../services/travelResearchEngine';
-import { userSearchAPI } from '../services/api';
 import { PageHeader, Card, Button, Input } from '../components/ui';
 
 const INTERESTS = [
@@ -174,14 +173,6 @@ export default function TripPlanner() {
       style: form.style,
       interests: form.interests
     });
-
-    // Log search to user profile
-    userSearchAPI.saveRecentSearch({
-      from: fromTrimmed,
-      destination: destTrimmed,
-      travelers: Number(form.travelers) || 2,
-      budget: Number(form.budget) || 20000
-    }).catch(() => {});
 
     setIsResearching(false);
     navigate('/research');

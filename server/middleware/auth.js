@@ -1,67 +1,48 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { unauthorized } from '../lib/errors.js';
 
-export const protect = async (req, res, next) => {
-  let token;
+export const COOKIE_NAME = 'tripmate_session';
+const SESSION_DAYS = 7;
 
-  // Primary authentication: httpOnly session cookie
-  if (req.cookies && req.cookies.tripmate_session) {
-    token = req.cookies.tripmate_session;
-  }
-  // TODO: remove after 2026-10-15 - Bearer token fallback for soft migration
-  else if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    token = req.headers.authorization.split(' ')[1];
-  }
+/** Builds the session helpers around the validated settings. */
+export function createAuth(env) {
+  const cookieOptions = {
+    httpOnly: true,
+    secure: env.isProd,
+    sameSite: env.isProd ? 'none' : 'lax',
+    path: '/',
+  };
 
-  if (!token) {
-    return res.status(401).json({
-      success: false,
-      message: 'Not authorized, no token provided',
+  function startSession(res, user) {
+    const token = jwt.sign({ id: user.id, v: user.tokenVersion }, env.JWT_SECRET, {
+      algorithm: 'HS256',
+      expiresIn: `${SESSION_DAYS}d`,
     });
+    res.cookie(COOKIE_NAME, token, { ...cookieOptions, maxAge: SESSION_DAYS * 86_400_000 });
   }
 
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'tripmate_super_secret_jwt_key_2026');
-    req.user = await User.findById(decoded.id).select('-password');
+  const endSession = (res) => res.clearCookie(COOKIE_NAME, cookieOptions);
 
-    if (!req.user) {
-      return res.status(401).json({
-        success: false,
-        message: 'User belonging to this token no longer exists',
-      });
+  async function requireUser(req, res, next) {
+    const token = req.cookies?.[COOKIE_NAME];
+    if (!token) throw unauthorized();
+
+    let payload;
+    try {
+      payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] });
+    } catch {
+      throw unauthorized('Your session has expired. Please sign in again.');
     }
 
+    // tokenVersion goes up on a password change, which signs out every other device.
+    const user = await User.findById(payload.id);
+    if (!user || user.tokenVersion !== payload.v) {
+      throw unauthorized('Your session has expired. Please sign in again.');
+    }
+    req.user = user;
     next();
-  } catch (error) {
-    return res.status(401).json({
-      success: false,
-      message: 'Not authorized, invalid token',
-    });
-  }
-};
-
-export const optionalAuth = async (req, res, next) => {
-  let token;
-
-  // Primary authentication: httpOnly session cookie
-  if (req.cookies && req.cookies.tripmate_session) {
-    token = req.cookies.tripmate_session;
-  }
-  // TODO: remove after 2026-10-15 - Bearer token fallback for soft migration
-  else if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    token = req.headers.authorization.split(' ')[1];
   }
 
-  if (!token) {
-    req.user = null;
-    return next();
-  }
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'tripmate_super_secret_jwt_key_2026');
-    req.user = await User.findById(decoded.id).select('-password');
-  } catch (error) {
-    req.user = null;
-  }
-  next();
-};
+  return { startSession, endSession, requireUser };
+}

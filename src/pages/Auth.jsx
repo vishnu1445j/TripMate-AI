@@ -316,8 +316,8 @@ export function SignupPage() {
       setErrorMsg('Please enter both email and password.');
       return;
     }
-    if (form.password.length < 6) {
-      setErrorMsg('Password should be at least 6 characters.');
+    if (form.password.length < 8) {
+      setErrorMsg('Password should be at least 8 characters.');
       return;
     }
     setErrorMsg('');
@@ -530,7 +530,7 @@ export function SignupPage() {
                   type={showPass ? 'text' : 'password'}
                   className="input-field"
                   style={{ width: '100%', height: 44, paddingLeft: 42, paddingRight: 42, borderRadius: 'var(--radius)', border: '1px solid var(--border)', background: 'var(--bg-card-dark)' }}
-                  placeholder="Minimum 6 characters"
+                  placeholder="Minimum 8 characters"
                   value={form.password}
                   onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
                 />

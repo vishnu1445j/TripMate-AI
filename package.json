@@ -5,14 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:all": "concurrently -n \"CLIENT,SERVER\" -c \"cyan,green\" \"npm run dev\" \"npm run server\"",
+    "dev:all": "concurrently -n \"CLIENT,DB,SERVER\" -c \"cyan,yellow,green\" \"npm run dev\" \"npm run db\" \"npm run server\"",
     "server": "node --watch server/server.js",
     "server:start": "node server/server.js",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
     "deploy": "vite build && npx -y firebase-tools@latest deploy --only hosting",
-    "deploy:vercel": "npx -y vercel@latest --prod"
+    "deploy:vercel": "npx -y vercel@latest --prod",
+    "db": "npm --prefix server run db",
+    "test:server": "npm --prefix server test"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

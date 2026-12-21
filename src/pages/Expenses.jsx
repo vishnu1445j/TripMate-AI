@@ -87,7 +87,7 @@ export default function Expenses() {
     if (editId) {
       updateExpense(editId, { ...form, amount: parseFloat(form.amount) });
     } else {
-      addExpense({ ...form, amount: parseFloat(form.amount), tripId: form.tripId || activeTrip?.id || 't3' });
+      addExpense({ ...form, amount: parseFloat(form.amount), tripId: form.tripId || activeTrip?.id || null });
     }
     setModalOpen(false);
   };

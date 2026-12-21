@@ -7,8 +7,6 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const DEFAULT_TIMEOUT_MS = 15000;
-// Free-tier cloud hosts cold-start slowly, so health probes have more headroom.
-const HEALTH_TIMEOUT_MS = 35000;
 
 /** Error carrying the HTTP status so call sites and contexts can branch predictably. */
 export class ApiError extends Error {
@@ -83,7 +81,7 @@ async function request(endpoint, options = {}) {
     const body = await parseBody(response);
 
     if (!response.ok) {
-      if (response.status === 401 && onUnauthorized) {
+      if (response.status === 401 && onUnauthorized && !endpoint.startsWith('/auth/')) {
         onUnauthorized();
       }
       throw new ApiError(
@@ -111,73 +109,116 @@ async function request(endpoint, options = {}) {
 const post = (endpoint, body, options) =>
   request(endpoint, { method: 'POST', body: JSON.stringify(body), ...options });
 
-const put = (endpoint, body, options) =>
-  request(endpoint, { method: 'PUT', body: JSON.stringify(body), ...options });
+const put = (endpoint, body) => request(endpoint, { method: 'PUT', body: JSON.stringify(body) });
+const patch = (endpoint, body) => request(endpoint, { method: 'PATCH', body: JSON.stringify(body) });
+const del = (endpoint, body) =>
+  request(endpoint, { method: 'DELETE', body: body === undefined ? undefined : JSON.stringify(body) });
 
-const del = (endpoint, options) => request(endpoint, { method: 'DELETE', ...options });
+// --- Bridge between the new API and the old screens ------------------------
+// The old screens use other field names. Delete this whole block with them.
 
-// --- Health Check --------------------------------------------------------
+const CATEGORY_LABELS = {
+  transportation: 'Transportation',
+  accommodation: 'Accommodation',
+  food: 'Food',
+  activities: 'Activities',
+  shopping: 'Shopping',
+  misc: 'Other',
+};
+const CATEGORY_IDS = {
+  ...Object.fromEntries(Object.entries(CATEGORY_LABELS).map(([id, label]) => [label.toLowerCase(), id])),
+  misc: 'misc',
+  miscellaneous: 'misc',
+};
+const PAYMENT_LABELS = { upi: 'UPI', card: 'Card', cash: 'Cash', other: 'Other' };
 
-export async function checkBackendHealth() {
-  try {
-    const data = await request('/health', { timeout: HEALTH_TIMEOUT_MS });
-    return {
-      online: true,
-      database: data?.database?.connected ? 'connected' : 'disconnected',
-      raw: data,
-    };
-  } catch (error) {
-    return { online: false, database: 'disconnected', error: error.message };
+const isServerId = (id) => /^[0-9a-f]{24}$/i.test(id || '');
+const number = (value) => (value === undefined ? undefined : Number(value));
+
+function tripFromApi(trip) {
+  const categories = {};
+  for (const id of Object.keys(CATEGORY_LABELS)) {
+    categories[id] = { estimated: trip.estimates[id], actual: trip.spentByCategory[id] };
   }
+  return {
+    ...trip,
+    _id: trip.id,
+    from: trip.origin,
+    estimatedCost: trip.estimatedTotal,
+    actualCost: trip.spent,
+    categories: { ...categories, miscellaneous: categories.misc },
+  };
 }
 
-// --- Auth API ------------------------------------------------------------
-// No manual token handling in browser memory or localStorage.
+function tripToApi(trip) {
+  const estimates = {};
+  for (const [name, value] of Object.entries(trip.categories || {})) {
+    const id = CATEGORY_IDS[name.toLowerCase()];
+    if (id) estimates[id] = Math.max(estimates[id] || 0, Number(value?.estimated) || 0);
+  }
+  return {
+    origin: trip.origin || trip.from,
+    destination: trip.destination,
+    startDate: trip.startDate,
+    endDate: trip.endDate,
+    travelers: number(trip.travelers),
+    budget: number(trip.budget),
+    travelStyle: trip.travelStyle,
+    status: trip.status,
+    image: trip.image,
+    ...(trip.categories && { estimates }),
+  };
+}
+
+const expenseFromApi = (expense) => ({
+  ...expense,
+  _id: expense.id,
+  category: CATEGORY_LABELS[expense.category],
+  paymentMethod: PAYMENT_LABELS[expense.paymentMethod],
+});
+
+function expenseToApi(expense) {
+  const method = String(expense.paymentMethod || 'upi').toLowerCase();
+  return {
+    tripId: isServerId(expense.tripId) ? expense.tripId : null,
+    description: expense.description,
+    category: CATEGORY_IDS[String(expense.category).toLowerCase()],
+    amount: number(expense.amount),
+    date: expense.date,
+    paymentMethod: Object.keys(PAYMENT_LABELS).find((id) => method.includes(id)) || 'other',
+  };
+}
+
+const oneTrip = async (promise) => ({ trip: tripFromApi((await promise).trip) });
+const oneExpense = async (promise) => ({ expense: expenseFromApi((await promise).expense) });
+
+// --- API -------------------------------------------------------------------
 
 export const authAPI = {
   register: (userData) => post('/auth/register', userData),
   login: (credentials) => post('/auth/login', credentials),
-  googleLogin: (googleData) => post('/auth/google', googleData),
   logout: () => post('/auth/logout', {}),
   getMe: () => request('/auth/me'),
-  updateProfile: (profileData) => put('/auth/profile', profileData),
-  deleteAccount: (password) => post('/auth/delete-account', { password }),
+  updateProfile: ({ name, phone, homeCity, travelStyle }) =>
+    patch('/auth/me', { name, phone, homeCity, travelStyle }),
+  deleteAccount: (password) => del('/auth/me', { password }),
 };
-
-// --- Trips API -----------------------------------------------------------
 
 export const tripsAPI = {
-  getTrips: () => request('/trips'),
-  getTrip: (id) => request(`/trips/${encodeURIComponent(id)}`),
-  createTrip: (tripData) => post('/trips', tripData),
-  updateTrip: (id, tripData) => put(`/trips/${encodeURIComponent(id)}`, tripData),
-  deleteTrip: (id) => del(`/trips/${encodeURIComponent(id)}`),
+  getTrips: async () => ({ trips: (await request('/trips')).trips.map(tripFromApi) }),
+  createTrip: (trip) => oneTrip(post('/trips', tripToApi(trip))),
+  updateTrip: (id, trip) => oneTrip(patch(`/trips/${id}`, tripToApi(trip))),
+  deleteTrip: (id) => del(`/trips/${id}`),
 };
-
-// --- Expenses API --------------------------------------------------------
 
 export const expensesAPI = {
-  getExpenses: (tripId) =>
-    request(`/expenses${tripId ? `?tripId=${encodeURIComponent(tripId)}` : ''}`),
-  createExpense: (expenseData) => post('/expenses', expenseData),
-  updateExpense: (id, expenseData) =>
-    put(`/expenses/${encodeURIComponent(id)}`, expenseData),
-  deleteExpense: (id) => del(`/expenses/${encodeURIComponent(id)}`),
+  getExpenses: async () => ({ expenses: (await request('/expenses')).expenses.map(expenseFromApi) }),
+  createExpense: (expense) => oneExpense(post('/expenses', expenseToApi(expense))),
+  updateExpense: (id, expense) => oneExpense(patch(`/expenses/${id}`, expenseToApi(expense))),
+  deleteExpense: (id) => del(`/expenses/${id}`),
 };
 
-// --- Research API --------------------------------------------------------
-
-export const researchAPI = {
-  getForTrip: (tripId) => request(`/trips/${encodeURIComponent(tripId)}/research`),
-  saveForTrip: (tripId, planData) =>
-    post(`/trips/${encodeURIComponent(tripId)}/research`, planData),
-  getMyPlans: () => request('/research/my-plans'),
-
-  // TODO: remove after 2026-10-15 - Legacy research endpoints
-  savePlan: (planData) => post('/research/save', planData),
-  getLatestPlan: () => request('/research/latest'),
-};
-
-export const userSearchAPI = {
-  saveRecentSearch: (searchData) => post('/auth/recent-search', searchData),
+export const plansAPI = {
+  getForTrip: async (tripId) => (await request(`/trips/${tripId}/plan`)).plan,
+  saveForTrip: (tripId, plan) => put(`/trips/${tripId}/plan`, { plan }),
 };
