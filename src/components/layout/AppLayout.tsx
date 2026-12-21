@@ -1,6 +1,6 @@
 import { ChartColumn, LogOut, Map, Moon, Plus, ReceiptIndianRupee, Sun, UserRound } from 'lucide-react';
 import { Fragment } from 'react';
-import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import { ButtonLink } from '@/components/ui/Button';
 import { Logo } from '@/components/ui/Logo';
 import { Notice } from '@/components/ui/Notice';
@@ -130,7 +130,6 @@ export function AppLayout() {
         <Outlet />
       </main>
       <ExpenseDialog />
-      <ScrollRestoration />
     </div>
   );
 }

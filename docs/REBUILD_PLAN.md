@@ -159,12 +159,15 @@ Darek phase na ante app chalti hovi joie.
 - Bus nu ane key vagar train nu bhadu antar parthi andaje dekhay chhe (`server/lib/fares.js`). Live bus bhaav mate redBus partner karar joiye.
 - Sheher, station ane airport ni yaadi: `server/lib/transportHubs.js`.
 
-**Phase 5: Landing, Reports, Profile ane polish**
-- Accessibility, dark mode, page dith alag JavaScript.
+**Phase 5: Landing, Reports, Profile ane polish** (puru, 21 Dec 2026)
+- Navu landing page; ema na udaharan `src/features/landing/sample.ts` ma chhe.
+- Reports browser ma j ganay chhe (`src/features/reports/report.ts`), etle `/api/reports` kadhi nakhyu.
+- Juna screens (`src/legacy`) ane `framer-motion`, `recharts`, `@vercel/analytics` kadhi nakhya.
+- Accessibility, dark mode, page dith alag JavaScript. Pehlo load: landing 138 KB, login 173 KB, trips 184 KB (gzip JS ane CSS).
 - *Puru kyare:* pehlo load gzip 200 KB thi ochho.
 
 **Phase 6: Juno code kadhvo ane deploy**
-- Firebase, `scratch/`, juna pages kadhva. README ane deployment guide nava.
+- Firebase ane `scratch/` kadhva. README ane deployment guide nava.
 - *Puru kyare:* live site par signup thi expense sudhi no aakho flow chale.
 
 ---

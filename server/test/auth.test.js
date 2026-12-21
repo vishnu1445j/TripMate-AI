@@ -56,7 +56,7 @@ test('an email alone cannot sign anyone in (old /auth/google bug)', async () => 
 });
 
 test('every data route needs a session', async () => {
-  for (const path of ['/auth/me', '/trips', '/expenses', '/reports/summary']) {
+  for (const path of ['/auth/me', '/trips', '/expenses']) {
     assert.equal((await api.client().get(path)).status, 401, path);
   }
   assert.equal((await api.client().get('/research/latest')).status, 404); // old route that leaked plans

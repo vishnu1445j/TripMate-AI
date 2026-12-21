@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { formatRecentDay } from '@/lib/dates';
-import { addUp, moneyText } from '@/lib/money';
+import { addUp } from '@/lib/money';
+import { moneyText } from '@/lib/moneyText';
 import type { Trip } from './data';
 import { suggestSplit } from './split';
 import { currentTrip, daysLeft, tripPhase, whenText } from './timing';

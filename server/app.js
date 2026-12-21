@@ -10,7 +10,6 @@ import { checkOrigin } from './middleware/origin.js';
 import { authRoutes } from './routes/auth.js';
 import { expenseRoutes } from './routes/expenses.js';
 import { placeRoutes } from './routes/places.js';
-import { reportRoutes } from './routes/reports.js';
 import { tripRoutes } from './routes/trips.js';
 import { createAI } from './services/ai.js';
 import { createPrices } from './services/prices.js';
@@ -63,7 +62,6 @@ export function createApp(env, { apiLimit = 600, loginLimit = 20, aiLimit = 30, 
   app.use('/api/trips', auth.requireUser, tripRoutes({ ai, aiLimiter, prices, trains, priceLimiter }));
   app.use('/api/places', auth.requireUser, placeRoutes());
   app.use('/api/expenses', auth.requireUser, expenseRoutes());
-  app.use('/api/reports', auth.requireUser, reportRoutes());
 
   app.get('/api/ai', auth.requireUser, (req, res) => res.json({ enabled: ai.enabled }));
 

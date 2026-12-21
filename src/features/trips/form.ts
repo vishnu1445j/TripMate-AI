@@ -1,7 +1,7 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import type { Place } from '@/features/places/data';
 import { countDays } from '@/lib/dates';
-import { moneyText } from '@/lib/money';
+import { moneyText } from '@/lib/moneyText';
 import { TRAVEL_STYLES, type Trip } from './data';
 
 const MAX_TRIP_DAYS = 30;

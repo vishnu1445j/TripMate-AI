@@ -82,27 +82,3 @@ test('nobody can touch another user’s expenses or add to their trip', async ()
   assert.deepEqual((await other.get(`/expenses?tripId=${trip.id}`)).body.expenses, []);
   assert.equal((await spentOn(owner, trip)).spent, 500);
 });
-
-test('the report adds up real expenses and shows empty months as 0', async () => {
-  const user = await api.signedIn();
-  const empty = (await user.get('/reports/summary')).body.summary;
-  assert.equal(empty.totalSpent, 0);
-  assert.deepEqual(empty.byMonth.map((row) => row.total), [0, 0, 0, 0, 0, 0]);
-
-  const other = await api.signedIn();
-  await other.post('/expenses', expenseInput({ amount: 9999, date: '2099-03-01' }));
-  await user.post('/expenses', expenseInput({ amount: 100, date: '2099-03-05' }));
-  await user.post('/expenses', expenseInput({ amount: 50, date: '2099-01-31', category: 'misc' }));
-
-  const { summary } = (await user.get('/reports/summary?months=4')).body;
-  assert.deepEqual(summary.byMonth, [
-    { month: '2098-12', total: 0 },
-    { month: '2099-01', total: 50 },
-    { month: '2099-02', total: 0 },
-    { month: '2099-03', total: 100 },
-  ]);
-  assert.equal(summary.totalSpent, 150);
-  assert.equal(summary.expenseCount, 2);
-  assert.equal(summary.byCategory.misc, 50);
-  assert.equal((await user.get('/reports/summary?months=abc')).status, 400);
-});

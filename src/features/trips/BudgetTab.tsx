@@ -1,12 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import * as z from 'zod';
 import { Button } from '@/components/ui/Button';
 import { MoneyField } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
 import { CATEGORIES, CATEGORY_IDS } from '@/features/expenses/categories';
 import { showServerError } from '@/lib/formErrors';
-import { addUp, moneyText, rupees } from '@/lib/money';
+import { addUp, rupees } from '@/lib/money';
+import { moneyText } from '@/lib/moneyText';
 import { useTrip, useUpdateTrip, type Amounts } from './data';
 import { suggestSplit } from './split';
 
