@@ -2,9 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/Button';
 import { Notice } from '@/components/ui/Notice';
-import { PasswordField, TextField } from '@/components/ui/TextField';
+import { PasswordField, TextField } from '@/components/ui/Field';
 import { AuthPage } from './AuthPage';
-import { showServerError } from './form';
+import { showServerError } from '@/lib/formErrors';
 import { signupSchema } from './schemas';
 import { useSignup } from './session';
 

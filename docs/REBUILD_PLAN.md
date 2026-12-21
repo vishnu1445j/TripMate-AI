@@ -144,7 +144,7 @@ Darek phase na ante app chalti hovi joie.
 - Design tokens, components, layout, routing, login.
 - *Puru kyare:* signup, login, refresh, logout phone ane desktop banne par chale.
 
-**Phase 3: Trips ane expenses**
+**Phase 3: Trips ane expenses** (puru, 21 Dec 2026)
 - My Trips, New Trip, Trip na Overview, Budget, Expenses.
 - *Puru kyare:* trip banavo, 3 expense nakho, ek badlo, ek kadho, refresh karo, ane badha aankda sacha rahe.
 

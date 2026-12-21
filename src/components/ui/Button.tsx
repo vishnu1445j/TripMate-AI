@@ -6,7 +6,7 @@ import { Spinner } from './Spinner';
 const variants = {
   primary: 'bg-primary text-on-primary hover:bg-primary-strong',
   secondary: 'border border-control bg-surface text-text hover:bg-secondary',
-  ghost: 'text-text hover:bg-secondary',
+  danger: 'border border-danger text-danger hover:bg-danger-soft',
 };
 
 type Look = { variant?: keyof typeof variants; className?: string };

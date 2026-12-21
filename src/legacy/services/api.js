@@ -132,10 +132,9 @@ const CATEGORY_IDS = {
 };
 const PAYMENT_LABELS = { upi: 'UPI', card: 'Card', cash: 'Cash', other: 'Other' };
 
-const isServerId = (id) => /^[0-9a-f]{24}$/i.test(id || '');
 const number = (value) => (value === undefined ? undefined : Number(value));
 
-function tripFromApi(trip) {
+export function tripFromApi(trip) {
   const categories = {};
   for (const id of Object.keys(CATEGORY_LABELS)) {
     categories[id] = { estimated: trip.estimates[id], actual: trip.spentByCategory[id] };
@@ -170,27 +169,13 @@ function tripToApi(trip) {
   };
 }
 
-const expenseFromApi = (expense) => ({
+export const expenseFromApi = (expense) => ({
   ...expense,
   _id: expense.id,
   category: CATEGORY_LABELS[expense.category],
   paymentMethod: PAYMENT_LABELS[expense.paymentMethod],
 });
 
-function expenseToApi(expense) {
-  const method = String(expense.paymentMethod || 'upi').toLowerCase();
-  return {
-    tripId: isServerId(expense.tripId) ? expense.tripId : null,
-    description: expense.description,
-    category: CATEGORY_IDS[String(expense.category).toLowerCase()],
-    amount: number(expense.amount),
-    date: expense.date,
-    paymentMethod: Object.keys(PAYMENT_LABELS).find((id) => method.includes(id)) || 'other',
-  };
-}
-
-const oneTrip = async (promise) => ({ trip: tripFromApi((await promise).trip) });
-const oneExpense = async (promise) => ({ expense: expenseFromApi((await promise).expense) });
 
 // --- API -------------------------------------------------------------------
 
@@ -201,17 +186,7 @@ export const authAPI = {
 };
 
 export const tripsAPI = {
-  getTrips: async () => ({ trips: (await request('/trips')).trips.map(tripFromApi) }),
-  createTrip: (trip) => oneTrip(post('/trips', tripToApi(trip))),
-  updateTrip: (id, trip) => oneTrip(patch(`/trips/${id}`, tripToApi(trip))),
-  deleteTrip: (id) => del(`/trips/${id}`),
-};
-
-export const expensesAPI = {
-  getExpenses: async () => ({ expenses: (await request('/expenses')).expenses.map(expenseFromApi) }),
-  createExpense: (expense) => oneExpense(post('/expenses', expenseToApi(expense))),
-  updateExpense: (id, expense) => oneExpense(patch(`/expenses/${id}`, expenseToApi(expense))),
-  deleteExpense: (id) => del(`/expenses/${id}`),
+  createTrip: async (trip) => ({ trip: tripFromApi((await post('/trips', tripToApi(trip))).trip) }),
 };
 
 export const plansAPI = {

@@ -1,14 +1,17 @@
 import { ChartColumn, LogOut, Map, Moon, Plus, ReceiptIndianRupee, Sun, UserRound } from 'lucide-react';
-import { NavLink, Outlet, ScrollRestoration } from 'react-router-dom';
+import { Fragment } from 'react';
+import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router-dom';
+import { ButtonLink } from '@/components/ui/Button';
 import { Logo } from '@/components/ui/Logo';
 import { Notice } from '@/components/ui/Notice';
 import { useSession, useSignOut } from '@/features/auth/session';
+import { useExpenseLink } from '@/features/expenses/dialogLink';
+import { ExpenseDialog } from '@/features/expenses/ExpenseDialog';
 import { cn } from '@/lib/cn';
 import { useTheme } from '@/lib/theme';
 
 const LINKS = [
   { to: '/trips', label: 'Trips', icon: Map },
-  { to: '/plan', label: 'Plan', icon: Plus },
   { to: '/expenses', label: 'Expenses', icon: ReceiptIndianRupee },
   { to: '/reports', label: 'Reports', icon: ChartColumn },
   { to: '/profile', label: 'Profile', icon: UserRound },
@@ -34,6 +37,7 @@ function ThemeButton() {
 export function AppLayout() {
   const { data } = useSession();
   const signOut = useSignOut();
+  const addExpense = useExpenseLink()('new');
   const signOutButton = (
     <button
       type="button"
@@ -71,24 +75,42 @@ export function AppLayout() {
         <div className="mb-6 hidden px-2 lg:block">
           <Logo to="/trips" />
         </div>
+        <ButtonLink {...addExpense} className="mb-4 hidden lg:inline-flex">
+          <Plus size={20} aria-hidden="true" />
+          Add expense
+        </ButtonLink>
         <nav aria-label="Main">
           <ul className="grid grid-cols-5 lg:grid-cols-1 lg:gap-1">
-            {LINKS.map(({ to, label, icon: Icon }) => (
-              <li key={to}>
-                <NavLink
-                  to={to}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex min-h-15 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors',
-                      'lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-xl lg:px-3 lg:text-base',
-                      isActive ? 'text-primary lg:bg-secondary lg:text-text' : 'text-muted hover:text-text'
-                    )
-                  }
-                >
-                  <Icon size={20} aria-hidden="true" />
-                  {label}
-                </NavLink>
-              </li>
+            {LINKS.map(({ to, label, icon: Icon }, index) => (
+              <Fragment key={to}>
+                {index === 2 && (
+                  // In the middle on phones, where the thumb is.
+                  <li className="grid place-items-center lg:hidden">
+                    <Link
+                      {...addExpense}
+                      aria-label="Add expense"
+                      className="grid size-12 place-items-center rounded-full bg-primary text-on-primary transition active:scale-95"
+                    >
+                      <Plus size={26} aria-hidden="true" />
+                    </Link>
+                  </li>
+                )}
+                <li>
+                  <NavLink
+                    to={to}
+                    className={({ isActive }) =>
+                      cn(
+                        'flex min-h-15 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors',
+                        'lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-xl lg:px-3 lg:text-base',
+                        isActive ? 'text-primary lg:bg-secondary lg:text-text' : 'text-muted hover:text-text'
+                      )
+                    }
+                  >
+                    <Icon size={20} aria-hidden="true" />
+                    {label}
+                  </NavLink>
+                </li>
+              </Fragment>
             ))}
           </ul>
         </nav>
@@ -107,6 +129,7 @@ export function AppLayout() {
         )}
         <Outlet />
       </main>
+      <ExpenseDialog />
       <ScrollRestoration />
     </div>
   );

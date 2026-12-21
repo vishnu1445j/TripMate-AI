@@ -75,7 +75,7 @@ export default function Reports() {
           color="var(--ink)"
         />
         <StatCard
-          label="Total Spent"
+          label="Spent on trips"
           value={totalActual}
           prefix="₹"
           icon={Receipt}

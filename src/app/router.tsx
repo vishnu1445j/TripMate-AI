@@ -6,13 +6,17 @@ import { PageLoading } from '@/components/ui/PageState';
 import { GuestOnly, RequireAuth } from '@/features/auth/guards';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { SignupPage } from '@/features/auth/SignupPage';
+import { TravelData } from '@/features/trips/TravelData';
 import { CrashPage, NotFound } from './errorPages';
 
-/** Each old screen is downloaded only when it is opened. */
-const legacy = (path: string, load: () => Promise<{ default: ComponentType }>): RouteObject => ({
-  path,
-  lazy: async () => ({ Component: (await load()).default }),
-});
+/** Every page after login is its own download, fetched when it is opened. */
+const page = (path: string | undefined, load: () => Promise<ComponentType>, children?: RouteObject[]): RouteObject => {
+  const lazy = async () => ({ Component: await load() });
+  return path === undefined ? { index: true, lazy } : { path, lazy, children };
+};
+
+const legacy = (path: string, load: () => Promise<{ default: ComponentType }>) =>
+  page(path, async () => (await load()).default);
 
 const legacyFrame = (className?: string) => async () => {
   const { default: LegacyScreens } = await import('@/legacy/LegacyScreens');
@@ -34,6 +38,18 @@ const guestRoutes: RouteObject = {
   ],
 };
 
+const travelRoutes: RouteObject[] = [
+  page('/trips', async () => (await import('@/features/trips/TripsPage')).TripsPage),
+  page('/trips/new', async () => (await import('@/features/trips/NewTripPage')).NewTripPage),
+  page('/trips/:tripId', async () => (await import('@/features/trips/TripPage')).TripPage, [
+    page(undefined, async () => (await import('@/features/trips/OverviewTab')).OverviewTab),
+    page('budget', async () => (await import('@/features/trips/BudgetTab')).BudgetTab),
+    page('expenses', async () => (await import('@/features/trips/ExpensesTab')).ExpensesTab),
+    page('edit', async () => (await import('@/features/trips/EditTripTab')).EditTripTab),
+  ]),
+  page('/expenses', async () => (await import('@/features/expenses/ExpensesPage')).ExpensesPage),
+];
+
 const appRoutes: RouteObject = {
   element: <RequireAuth />,
   children: [
@@ -43,14 +59,16 @@ const appRoutes: RouteObject = {
         {
           // Inside the layout, so the navigation still works when one screen crashes.
           errorElement: <CrashPage />,
+          element: <TravelData />,
+          children: travelRoutes,
+        },
+        {
+          errorElement: <CrashPage />,
           lazy: legacyFrame('legacy-app'),
           children: [
-            legacy('/trips', () => import('@/legacy/pages/Trips')),
             legacy('/plan', () => import('@/legacy/pages/TripPlanner')),
             legacy('/research', () => import('@/legacy/pages/TripResearch')),
-            legacy('/expenses', () => import('@/legacy/pages/Expenses')),
             legacy('/reports', () => import('@/legacy/pages/Reports')),
-            legacy('/compare', () => import('@/legacy/pages/BudgetCompare')),
             legacy('/ai', () => import('@/legacy/pages/AIAdvisor')),
             legacy('/destinations', () => import('@/legacy/pages/Destinations')),
             legacy('/profile', () => import('@/legacy/pages/Profile')),
@@ -61,7 +79,7 @@ const appRoutes: RouteObject = {
   ],
 };
 
-const routes: RouteObject[] = [
+export const routes: RouteObject[] = [
   {
     errorElement: <CrashPage />,
     hydrateFallbackElement: <PageLoading label="Loading" />,
@@ -71,7 +89,8 @@ const routes: RouteObject[] = [
       appRoutes,
       redirect('/dashboard', '/trips'),
       redirect('/history', '/trips'),
-      redirect('/plantrip', '/plan'),
+      redirect('/plantrip', '/trips/new'),
+      redirect('/compare', '/trips'),
       redirect('/settings', '/profile'),
       redirect('/analytics', '/reports'),
       ...['transport', 'hotels', 'attractions', 'itinerary', 'budget'].map((old) => redirect(`/${old}`, '/research')),

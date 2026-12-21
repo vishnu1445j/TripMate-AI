@@ -173,7 +173,7 @@ export function PublicNavbar() {
       {/* Right Actions: Log in + dark Start planning pill */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
         {isLoggedIn ? (
-          <Button to="/dashboard" variant="primary" size="sm">
+          <Button to="/trips" variant="primary" size="sm">
             Dashboard
           </Button>
         ) : (
@@ -193,7 +193,7 @@ export function PublicNavbar() {
             >
               Log in
             </Link>
-            <Button to="/plan" variant="dark" size="sm">
+            <Button to="/trips/new" variant="dark" size="sm">
               Start planning
             </Button>
           </>
@@ -305,7 +305,7 @@ export function PublicNavbar() {
                 Log in
               </Button>
               <Button
-                to="/plan"
+                to="/trips/new"
                 variant="dark"
                 size="md"
                 style={{ flex: 1 }}

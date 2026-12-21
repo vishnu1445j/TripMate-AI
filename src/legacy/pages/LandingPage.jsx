@@ -34,9 +34,7 @@ export default function LandingPage() {
   const handlePlanTrip = (e) => {
     e.preventDefault();
     const destination = whereTo.trim() || 'Udaipur';
-    navigate(`/plan?destination=${encodeURIComponent(destination)}&durationDays=${days}&budget=${budget}`, {
-      state: { destination, durationDays: Number(days), budget: Number(budget) }
-    });
+    navigate(`/trips/new?destination=${encodeURIComponent(destination)}&days=${days}&budget=${budget}`);
   };
 
   // Real data if a trip exists, otherwise curated sample data
@@ -996,7 +994,7 @@ export default function LandingPage() {
           </p>
 
           <Button
-            to="/plan"
+            to="/trips/new"
             variant="dark"
             size="lg"
             iconRight={ArrowRight}

@@ -71,7 +71,7 @@ export default function TripResearch({ defaultTab = 'overview' }) {
   const handleSaveAndStartTracking = async () => {
     const createdTrip = await saveResearchAsTrip();
     if (createdTrip) {
-      navigate('/trips');
+      navigate(`/trips/${createdTrip.id}`);
     }
   };
 

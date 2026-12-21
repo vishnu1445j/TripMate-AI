@@ -2,13 +2,17 @@
 // TripMate AI - Application Context
 // ============================================
 
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { expensesQuery } from '@/features/expenses/data';
+import { tripsQuery } from '@/features/trips/data';
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { generateTripResearch, calculateFullBudget, DEFAULT_SEARCH_PARAMS, cleanCityName } from '../services/travelResearchEngine';
 import {
   authAPI,
   tripsAPI,
-  expensesAPI,
   plansAPI,
+  tripFromApi,
+  expenseFromApi,
   setUnauthorizedHandler
 } from '../services/api';
 
@@ -54,8 +58,12 @@ function getMonthlySpending(expenses) {
 export function AppProvider({ children, session }) {
   const { user, onUserChange, onSignOut, onSessionExpired } = session;
   const isLoggedIn = Boolean(user);
-  const [trips, setTrips] = useState([]);
-  const [expenses, setExpenses] = useState([]);
+  const client = useQueryClient();
+  // The same cache as the new screens, so an expense added there shows up here at once.
+  const { data: savedTrips } = useQuery({ ...tripsQuery, enabled: isLoggedIn });
+  const { data: savedExpenses } = useQuery({ ...expensesQuery, enabled: isLoggedIn });
+  const trips = useMemo(() => (savedTrips ?? []).map(tripFromApi), [savedTrips]);
+  const expenses = useMemo(() => (savedExpenses ?? []).map(expenseFromApi), [savedExpenses]);
   const [destinations] = useState(DESTINATIONS);
   const monthlySpending = useMemo(() => getMonthlySpending(expenses), [expenses]);
   const [isDataLoading, setIsDataLoading] = useState(isLoggedIn);
@@ -92,12 +100,8 @@ export function AppProvider({ children, session }) {
   }, [onSessionExpired]);
 
   const loadUserData = useCallback(async () => {
-    const [{ trips: savedTrips }, { expenses: savedExpenses }] = await Promise.all([
-      tripsAPI.getTrips(),
-      expensesAPI.getExpenses(),
-    ]);
-    setTrips(savedTrips);
-    setExpenses(savedExpenses);
+    const savedTrips = await client.ensureQueryData(tripsQuery);
+    await client.ensureQueryData(expensesQuery);
 
     // Bring back the plan of the trip that was saved last.
     const [latest] = [...savedTrips].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -112,7 +116,7 @@ export function AppProvider({ children, session }) {
     setSelectedFoodTier(plan.selected.foodTier);
     setSelectedAttractions(plan.selected.attractions);
     setCustomItinerary(plan.researchData.itineraryDays);
-  }, []);
+  }, [client]);
 
   const userId = user?.id;
   useEffect(() => {
@@ -121,11 +125,6 @@ export function AppProvider({ children, session }) {
       .catch((err) => showToast(err.message, 'error'))
       .finally(() => setIsDataLoading(false));
   }, [userId, loadUserData, showToast]);
-
-  // Every change goes to the server first, and the screen shows what was really saved.
-  const refreshTrips = useCallback(async () => {
-    setTrips((await tripsAPI.getTrips()).trips);
-  }, []);
 
   const attempt = useCallback(async (action, successMessage) => {
     try {
@@ -137,44 +136,6 @@ export function AppProvider({ children, session }) {
       return null;
     }
   }, [showToast]);
-
-  const addExpense = useCallback((data) => attempt(async () => {
-    const { expense } = await expensesAPI.createExpense(data);
-    setExpenses(prev => [expense, ...prev]);
-    await refreshTrips();
-    return expense;
-  }, 'Expense added.'), [attempt, refreshTrips]);
-
-  const updateExpense = useCallback((id, data) => attempt(async () => {
-    const { expense } = await expensesAPI.updateExpense(id, data);
-    setExpenses(prev => prev.map(e => e.id === id ? expense : e));
-    await refreshTrips();
-    return expense;
-  }, 'Expense updated.'), [attempt, refreshTrips]);
-
-  const deleteExpense = useCallback((id) => attempt(async () => {
-    await expensesAPI.deleteExpense(id);
-    setExpenses(prev => prev.filter(e => e.id !== id));
-    await refreshTrips();
-  }, 'Expense deleted.'), [attempt, refreshTrips]);
-
-  const addTrip = useCallback((data) => attempt(async () => {
-    const { trip } = await tripsAPI.createTrip(data);
-    setTrips(prev => [trip, ...prev]);
-    return trip;
-  }, 'Trip added.'), [attempt]);
-
-  const updateTrip = useCallback((id, data) => attempt(async () => {
-    const { trip } = await tripsAPI.updateTrip(id, data);
-    setTrips(prev => prev.map(t => t.id === id ? trip : t));
-    return trip;
-  }, 'Trip updated.'), [attempt]);
-
-  const deleteTrip = useCallback((id) => attempt(async () => {
-    await tripsAPI.deleteTrip(id);
-    setTrips(prev => prev.filter(t => t.id !== id));
-    setExpenses(prev => prev.filter(e => e.tripId !== id));
-  }, 'Trip deleted.'), [attempt]);
 
   const updateUser = useCallback((data) => attempt(async () => {
     const { user: saved } = await authAPI.updateProfile(data);
@@ -319,8 +280,9 @@ export function AppProvider({ children, session }) {
       },
     };
 
-    const trip = await addTrip(tripPayload);
-    if (!trip) return null;
+    const saved = await attempt(() => tripsAPI.createTrip(tripPayload), 'Trip added.');
+    if (!saved) return null;
+    const { trip } = saved;
     // Planned transport is an estimate, not an expense: nothing has been paid yet.
     await attempt(() => plansAPI.saveForTrip(trip.id, {
       params: researchParams,
@@ -333,8 +295,9 @@ export function AppProvider({ children, session }) {
         attractions: selectedAttractions,
       },
     }));
+    await client.invalidateQueries({ queryKey: tripsQuery.queryKey });
     return trip;
-  }, [researchData, budgetCalculations, researchParams, selectedTransport, selectedHotel, selectedLocalTransport, selectedFoodTier, selectedAttractions, addTrip, attempt]);
+  }, [researchData, budgetCalculations, researchParams, selectedTransport, selectedHotel, selectedLocalTransport, selectedFoodTier, selectedAttractions, attempt, client]);
 
   // Dynamic AI Advisor instruction applier with correct math and null guards
   const applyAiAdvice = useCallback((instruction) => {
@@ -399,8 +362,7 @@ export function AppProvider({ children, session }) {
   // Memoize context value to prevent wasteful re-renders on toast updates
   const contextValue = useMemo(() => ({
     user, updateUser,
-    trips, setTrips, addTrip, updateTrip, deleteTrip,
-    expenses, addExpense, updateExpense, deleteExpense,
+    trips, expenses,
     destinations,
     monthlySpending,
     isLoggedIn, logout, deleteAccount,
@@ -421,8 +383,7 @@ export function AppProvider({ children, session }) {
     applyAiAdvice,
   }), [
     user, updateUser,
-    trips, addTrip, updateTrip, deleteTrip,
-    expenses, addExpense, updateExpense, deleteExpense,
+    trips, expenses,
     destinations,
     monthlySpending,
     isLoggedIn, logout, deleteAccount,

@@ -3,9 +3,9 @@ import { useForm } from 'react-hook-form';
 import { useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Notice } from '@/components/ui/Notice';
-import { PasswordField, TextField } from '@/components/ui/TextField';
+import { PasswordField, TextField } from '@/components/ui/Field';
 import { AuthPage } from './AuthPage';
-import { showServerError } from './form';
+import { showServerError } from '@/lib/formErrors';
 import { loginSchema } from './schemas';
 import { useLogin } from './session';
 
