@@ -3,9 +3,12 @@ import { ButtonLink } from '@/components/ui/Button';
 import { useExpenses } from '@/features/expenses/data';
 import { useExpenseLink } from '@/features/expenses/dialogLink';
 import { ExpenseList } from '@/features/expenses/ExpenseList';
+import { BookLinks } from './BookLinks';
 import { CategoryBars } from './CategoryBars';
 import { useTrip } from './data';
 import { MoneyLeft } from './MoneyLeft';
+import { tripPhase } from './timing';
+import { WeatherSection } from './WeatherSection';
 
 const RECENT = 5;
 const textLink = 'inline-flex shrink-0 min-h-11 items-center font-semibold text-primary underline underline-offset-4';
@@ -13,6 +16,7 @@ const textLink = 'inline-flex shrink-0 min-h-11 items-center font-semibold text-
 export function OverviewTab() {
   const trip = useTrip();
   const expenseLink = useExpenseLink();
+  const isAhead = ['now', 'upcoming'].includes(tripPhase(trip));
   const expenses = useExpenses().filter((expense) => expense.tripId === trip.id);
 
   return (
@@ -22,12 +26,13 @@ export function OverviewTab() {
         <section>
           <div className="mb-4 flex items-center justify-between gap-4">
             <h2 className="font-heading text-xl font-semibold">Where the money goes</h2>
-            <Link to="budget" className={textLink}>{trip.estimatedTotal > 0 ? 'Change plan' : 'Make a plan'}</Link>
+            <Link to="budget" className={textLink}>{trip.estimatedTotal > 0 ? 'Change amounts' : 'Set amounts'}</Link>
           </div>
           <CategoryBars trip={trip} />
         </section>
       </div>
-      <div className="grid content-start gap-10">
+      <div className="grid min-w-0 content-start gap-10">
+        {isAhead && <WeatherSection trip={trip} />}
         <section>
           <div className="mb-4 flex min-h-11 items-center justify-between gap-4">
             <h2 className="font-heading text-xl font-semibold">Latest expenses</h2>
@@ -42,6 +47,7 @@ export function OverviewTab() {
             </div>
           )}
         </section>
+        {isAhead && <BookLinks trip={trip} />}
         <section>
           <h2 className="font-heading text-xl font-semibold">Your preferences</h2>
           <p className="mt-2 text-muted">

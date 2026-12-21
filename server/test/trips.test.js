@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import Trip from '../models/Trip.js';
 import { expenseInput, startApi, tripInput } from './helpers.js';
 
 let api;
@@ -10,12 +11,13 @@ const newTrip = async (user, overrides) => (await user.post('/trips', tripInput(
 
 test('a new trip comes back with id, day count and zero spending', async () => {
   const user = await api.signedIn();
-  const res = await user.post('/trips', tripInput({ origin: 'new  delhi', estimates: { food: 3000, misc: 500.5 } }));
+  const res = await user.post('/trips', tripInput({ originId: 'bengaluru', estimates: { food: 3000, misc: 500.5 } }));
   assert.equal(res.status, 201);
   const { trip } = res.body;
   assert.ok(trip.id);
   assert.ok(!('_id' in trip) && !('user' in trip));
-  assert.equal(trip.origin, 'New Delhi');
+  assert.equal(trip.origin, 'Bengaluru');
+  assert.equal(trip.destinationPlace.region, 'India');
   assert.equal(trip.durationDays, 3);
   assert.equal(trip.estimatedTotal, 3500.5);
   assert.equal(trip.spent, 0);
@@ -30,8 +32,10 @@ test('bad trips are refused with the field name', async () => {
     [{ startDate: '2027-02-01', endDate: '2027-01-01' }, 'endDate'],
     [{ startDate: '2027-02-30' }, 'startDate'],
     [{ endDate: '2027-06-10' }, 'endDate'],
-    [{ destination: ' mumbai ' }, 'destination'],
-    [{ destination: undefined }, 'destination'],
+    [{ destinationId: 'mumbai' }, 'destination'],
+    [{ destinationId: undefined }, 'destinationId'],
+    [{ destinationId: 'Xyzabad' }, 'destinationId'],
+    [{ destinationId: 'xyzabad' }, 'destination'],
     [{ travelers: 0 }, 'travelers'],
     [{ image: 'javascript:alert(1)' }, 'image'],
   ];
@@ -59,7 +63,7 @@ test('update checks new values against the saved ones', async () => {
   const user = await api.signedIn();
   const trip = await newTrip(user);
   assert.equal((await user.patch(`/trips/${trip.id}`, { endDate: '2027-01-01' })).status, 400);
-  assert.equal((await user.patch(`/trips/${trip.id}`, { origin: 'Goa' })).status, 400);
+  assert.equal((await user.patch(`/trips/${trip.id}`, { originId: 'goa' })).status, 400);
   assert.equal((await user.get(`/trips/${trip.id}`)).body.trip.endDate, '2027-01-12');
 });
 
@@ -79,8 +83,13 @@ test('someone else’s trip looks like it does not exist', async () => {
     other.get(path),
     other.patch(path, { budget: 1 }),
     other.delete(path),
-    other.get(`${path}/plan`),
-    other.put(`${path}/plan`, { plan: { a: 1 } }),
+    other.get(`${path}/weather`),
+    other.get(`${path}/itinerary`),
+    other.put(`${path}/itinerary`, { days: [] }),
+    other.post(`${path}/itinerary`, {}),
+    other.get(`${path}/messages`),
+    other.post(`${path}/messages`, { text: 'Hi' }),
+    other.delete(`${path}/messages`),
   ]);
   for (const res of results) assert.equal(res.status, 404);
   assert.equal((await owner.get(path)).body.trip.budget, 20000);
@@ -100,12 +109,28 @@ test('deleting a trip deletes its expenses and no others', async () => {
   assert.deepEqual(expenses.map((expense) => expense.tripId), [second.id]);
 });
 
-test('a plan is saved on its trip and stays out of the trip list', async () => {
+test('a trip saved before the city list can still be edited', async () => {
+  const user = await api.signedIn();
+  const old = await Trip.create({ ...tripInput(), origin: 'Surat', destination: 'Diu', user: user.user.id });
+  const res = await user.patch(`/trips/${old.id}`, { budget: 100 });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.trip.destination, 'Diu');
+  assert.equal(res.body.trip.destinationPlace, null);
+  assert.equal((await user.get(`/trips/${old.id}/weather`)).body.weather, null);
+  assert.equal((await user.patch(`/trips/${old.id}`, { destinationId: 'goa' })).body.trip.destination, 'Goa');
+});
+
+test('a day plan written by hand is saved in order and stays out of the trip list', async () => {
   const user = await api.signedIn();
   const trip = await newTrip(user);
-  assert.equal((await user.get(`/trips/${trip.id}/plan`)).status, 404);
-  const plan = { days: [{ title: 'Beach', items: [] }], empty: {} };
-  assert.equal((await user.put(`/trips/${trip.id}/plan`, { plan })).status, 200);
-  assert.deepEqual((await user.get(`/trips/${trip.id}/plan`)).body.plan, plan);
-  assert.ok(!('plan' in (await user.get('/trips')).body.trips[0]));
+  const path = `/trips/${trip.id}/itinerary`;
+  assert.equal((await user.get(path)).body.itinerary, null);
+  const dinner = { time: 'evening', place: 'Fontainhas', note: '' };
+  const beach = { time: 'morning', place: 'Palolem Beach', note: 'Go early.' };
+  const res = await user.put(path, { days: [{ title: 'South Goa', stops: [dinner, beach] }] });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.itinerary.days, [{ title: 'South Goa', stops: [beach, dinner] }]);
+  assert.deepEqual((await user.get(path)).body, res.body);
+  assert.ok(!('itinerary' in (await user.get('/trips')).body.trips[0]));
+  assert.equal((await user.put(path, { days: [{ stops: [{ ...beach, place: ' ' }] }] })).status, 400);
 });

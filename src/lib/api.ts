@@ -13,9 +13,9 @@ export class ApiError extends Error {
   }
 }
 
-type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown };
+type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; timeoutMs?: number };
 
-export async function api<T>(path: string, { method = 'GET', body }: Options = {}): Promise<T> {
+export async function api<T>(path: string, { method = 'GET', body, timeoutMs = TIMEOUT_MS }: Options = {}): Promise<T> {
   let response: Response;
   try {
     response = await fetch(BASE_URL + path, {
@@ -23,7 +23,7 @@ export async function api<T>(path: string, { method = 'GET', body }: Options = {
       credentials: 'include',
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
     throw new ApiError('We cannot reach the server. Check your internet connection and try again.', 0);

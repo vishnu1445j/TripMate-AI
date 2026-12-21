@@ -1,10 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
-import { useForm, type Path, type UseFormReturn } from 'react-hook-form';
+import { useCallback, useState } from 'react';
+import { useController, useForm, type Path, type UseFormReturn } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Choice, ChoiceGroup, MoneyField, TextField } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
+import { CityField } from '@/features/places/CityField';
+import type { Place } from '@/features/places/data';
 import { addDays, countDays, plural } from '@/lib/dates';
 import { showServerError } from '@/lib/formErrors';
 import { TRAVEL_STYLES, type TripInput } from './data';
@@ -12,6 +14,19 @@ import { INTERESTS, tripSchema, type TripDraft } from './form';
 
 type Form = UseFormReturn<TripDraft, unknown, TripInput>;
 type PartProps = { form: Form; suggestedDays?: number };
+
+function CityInput({ form, name, label }: { form: Form; name: 'origin' | 'destination'; label: string }) {
+  const { control, clearErrors, formState } = form;
+  const { field: { onChange: setValue, ...field } } = useController({ control, name });
+  const onChange = useCallback(
+    (value: Place | string) => {
+      setValue(value);
+      clearErrors(name); // "Choose a city" is out of date as soon as one is chosen.
+    },
+    [setValue, clearErrors, name]
+  );
+  return <CityField {...field} label={label} error={formState.errors[name]?.message} onChange={onChange} />;
+}
 
 function WhereAndWhen({ form, suggestedDays = 3 }: PartProps) {
   const { register, watch, getValues, setValue, formState } = form;
@@ -29,8 +44,8 @@ function WhereAndWhen({ form, suggestedDays = 3 }: PartProps) {
 
   return (
     <div className="grid gap-5 sm:grid-cols-2">
-      <TextField label="From" autoComplete="address-level2" error={errors.origin?.message} {...register('origin')} />
-      <TextField label="To" autoComplete="off" error={errors.destination?.message} {...register('destination')} />
+      <CityInput form={form} name="origin" label="From" />
+      <CityInput form={form} name="destination" label="To" />
       <TextField label="First day" type="date" error={errors.startDate?.message} {...startDate} />
       <TextField
         label="Last day"

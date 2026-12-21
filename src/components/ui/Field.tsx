@@ -43,6 +43,17 @@ export function TextField({ label, error, hint, trailing, className, ...props }:
   );
 }
 
+export function TextArea({ label, error, hint, className, ...props }: ComponentProps<'textarea'> & FieldProps) {
+  const { id, noteId, aria } = useFieldIds({ label, error, hint });
+  return (
+    <div className="grid content-start gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium">{label}</label>
+      <textarea id={id} {...aria} rows={3} className={cn(control, 'h-auto resize-y py-3', className)} {...props} />
+      <Note id={noteId} error={error} hint={hint} />
+    </div>
+  );
+}
+
 export function PasswordField(props: Omit<TextFieldProps, 'type' | 'trailing'>) {
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;

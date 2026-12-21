@@ -1,4 +1,4 @@
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSession } from '@/features/auth/session';
 import { useCreateTrip } from './data';
 import { TripSteps } from './TripForm';
@@ -28,10 +28,6 @@ export function NewTripPage() {
         submitLabel="Create trip"
         onSave={create.mutateAsync}
       />
-      <p className="mt-10 border-t border-line pt-5 text-muted">
-        Want ideas for hotels and places first?{' '}
-        <Link to="/plan" className="font-semibold text-primary underline underline-offset-4">Open the trip planner</Link>
-      </p>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Place } from '@/features/places/data';
 import { countDays } from '@/lib/dates';
 import { moneyText } from '@/lib/money';
 import { TRAVEL_STYLES, type Trip } from './data';
@@ -7,11 +8,17 @@ const MAX_TRIP_DAYS = 30;
 
 export const INTERESTS = ['Forts and history', 'Temples', 'Nature', 'Beaches', 'Food', 'Shopping', 'Adventure', 'Nightlife'];
 
-const place = (emptyMessage: string) => z.string().trim().min(1, emptyMessage).max(80, 'Use at most 80 characters.');
+/** Text means something was typed but no city was chosen yet. */
+const city = (emptyMessage: string) =>
+  z.custom<Place | string>().transform((value, context): Place => {
+    if (typeof value === 'object') return value;
+    context.addIssue(value.trim() ? 'Choose a city from the list.' : emptyMessage);
+    return z.NEVER;
+  });
 
 const whereAndWhen = z.object({
-  origin: place('Enter the city you start from.'),
-  destination: place('Enter where you are going.'),
+  origin: city('Enter the city you start from.'),
+  destination: city('Enter where you are going.'),
   startDate: z.iso.date('Choose the first day.'),
   endDate: z.iso.date('Choose the last day.'),
 });
@@ -31,7 +38,7 @@ export const tripSchema = whereAndWhen
     travelStyle: z.enum(TRAVEL_STYLES),
     interests: z.array(z.string()),
   })
-  .refine((trip: WhereAndWhen) => trip.origin.toLowerCase() !== trip.destination.toLowerCase(), {
+  .refine((trip: WhereAndWhen) => trip.origin.id !== trip.destination.id, {
     path: ['destination'],
     error: 'Choose a place different from your starting city.',
     when,
@@ -51,8 +58,8 @@ export const tripSchema = whereAndWhen
 export type TripDraft = z.input<typeof tripSchema>;
 
 export const toDraft = (trip: Trip): TripDraft => ({
-  origin: trip.origin,
-  destination: trip.destination,
+  origin: trip.originPlace ?? trip.origin,
+  destination: trip.destinationPlace ?? trip.destination,
   startDate: trip.startDate,
   endDate: trip.endDate,
   travelers: String(trip.travelers),

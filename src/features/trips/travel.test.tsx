@@ -5,13 +5,22 @@ import { routes } from '@/app/router';
 import type { Expense } from '@/features/expenses/data';
 import { addDays, today } from '@/lib/dates';
 import { mockApi, openApp } from '@/test/utils';
+import type { Place } from '@/features/places/data';
 import type { Trip } from './data';
+import type { Weather } from './weather';
 
+const place = (id: string, name: string, region = 'Gujarat, India'): Place => ({
+  id, name, region, latitude: 1, longitude: 2, timezone: 'Asia/Kolkata',
+});
+const surat = place('surat', 'Surat');
+const diu = place('diu', 'Diu');
 const none = { transportation: 0, accommodation: 0, food: 0, activities: 0, shopping: 0, misc: 0 };
 const makeTrip = (changes: Partial<Trip>): Trip => ({
   id: 'goa',
   origin: 'Surat',
   destination: 'Goa',
+  originPlace: surat,
+  destinationPlace: place('goa', 'Goa', 'India'),
   startDate: today(),
   endDate: addDays(today(), 2),
   travelers: 2,
@@ -47,6 +56,11 @@ const server = (trips: Trip[], expenses: Expense[]) => ({
   'GET /auth/me': [...signedIn['GET /auth/me']] as [number, unknown],
   'GET /trips': [200, { trips }] as [number, unknown],
   'GET /expenses': [200, { expenses }] as [number, unknown],
+  'GET /ai': [200, { enabled: false }] as [number, unknown],
+  'GET /places?q=Surat': [200, { places: [surat] }] as [number, unknown],
+  'GET /places?q=surat': [200, { places: [surat] }] as [number, unknown],
+  'GET /places?q=Diu': [200, { places: [diu, place('diu-up', 'Diu', 'Uttar Pradesh, India')] }] as [number, unknown],
+  'GET /places?q=Xyzabad': [200, { places: [] }] as [number, unknown],
 });
 const click = async (role: string, name: string | RegExp) => userEvent.click(await screen.findByRole(role, { name }));
 
@@ -65,7 +79,12 @@ test('a new trip is checked step by step and then opened', async () => {
 
   const to = await screen.findByLabelText('To');
   expect(screen.getByLabelText<HTMLInputElement>('From').value).toBe('Surat'); // home city from the profile
+  await screen.findByText('Gujarat, India'); // and found in the list by itself
+  await userEvent.type(to, 'Xyzabad');
+  await screen.findByText('No place called “Xyzabad” found. Check the spelling.');
+  await userEvent.clear(to);
   await userEvent.type(to, 'surat');
+  await userEvent.click(await screen.findByRole('option', { name: /Surat/ }));
   await userEvent.type(screen.getByLabelText('First day'), '2027-02-10');
   expect(screen.getByLabelText<HTMLInputElement>('Last day').value).toBe('2027-02-12');
   await click('button', 'Next');
@@ -73,8 +92,12 @@ test('a new trip is checked step by step and then opened', async () => {
 
   await userEvent.clear(to);
   await userEvent.type(to, 'Diu');
+  await screen.findByRole('option', { name: /Uttar Pradesh/ });
+  await userEvent.type(to, '{ArrowDown}{ArrowUp}{Enter}');
+  expect(screen.queryByRole('listbox')).toBeNull();
   await click('button', 'Next');
   await screen.findByText('Step 2 of 3');
+  expect(screen.queryByText(/Choose a/)).toBeNull();
   await userEvent.type(screen.getByLabelText('Total budget (₹)'), '15,000');
   await click('button', 'Next');
   await userEvent.click(await screen.findByLabelText('Beaches'));
@@ -83,8 +106,8 @@ test('a new trip is checked step by step and then opened', async () => {
   await screen.findByRole('heading', { name: 'Diu' });
   expect(router.state.location.pathname).toBe('/trips/diu');
   expect(calls.find((call) => call.key === 'POST /trips')?.body).toEqual({
-    origin: 'Surat',
-    destination: 'Diu',
+    originId: 'surat',
+    destinationId: 'diu',
     startDate: '2027-02-10',
     endDate: '2027-02-12',
     travelers: 1,
@@ -215,4 +238,22 @@ test('a server problem while loading offers a retry', async () => {
   broken = false;
   await click('button', 'Try again');
   await screen.findByRole('heading', { name: 'My trips' });
+});
+
+const weatherDay = { date: today(), code: 61, max: 27.6, min: 15.2, rain: 80 };
+test('weather says whether it is a forecast or an earlier year', async () => {
+  let weather: Weather = { kind: 'forecast', days: [weatherDay], complete: true };
+  const old = makeTrip({ id: 'old', destinationPlace: null });
+  mockApi({ ...server([goa, old], []), 'GET /trips/goa/weather': () => [200, { weather }] });
+  const { client, router } = openApp(routes, '/trips/goa');
+  await screen.findByText('80% rain');
+  screen.getByText('28°');
+  expect(screen.queryByText(/too early for a forecast/)).toBeNull();
+
+  weather = { kind: 'pastYear', days: [{ ...weatherDay, date: '2025-02-10', rain: 0 }], complete: true };
+  await client.resetQueries({ queryKey: ['weather'] });
+  await screen.findByText(/too early for a forecast.*in 2025/);
+  expect(screen.queryByText(/mm rain/)).toBeNull();
+  await router.navigate('/trips/old');
+  await screen.findByRole('link', { name: 'Choose Goa again' });
 });

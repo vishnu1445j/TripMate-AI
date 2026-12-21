@@ -148,7 +148,7 @@ Darek phase na ante app chalti hovi joie.
 - My Trips, New Trip, Trip na Overview, Budget, Expenses.
 - *Puru kyare:* trip banavo, 3 expense nakho, ek badlo, ek kadho, refresh karo, ane badha aankda sacha rahe.
 
-**Phase 4: AI ane asli data**
+**Phase 4: AI ane asli data** (puru, 21 Dec 2026; asli Gemini key sathe haju tapasvanu baki)
 - City search, weather, Gemini itinerary, Assistant.
 - *Puru kyare:* khoto city na chale; key na hoy to pan app chale.
 

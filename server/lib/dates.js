@@ -10,3 +10,11 @@ export function shiftMonth(month, delta) {
   const [year, monthNumber] = month.split('-').map(Number);
   return new Date(Date.UTC(year, monthNumber - 1 + delta, 1)).toISOString().slice(0, 7);
 }
+
+export const shiftDays = (date, delta) => new Date(Date.parse(date) + delta * DAY_MS).toISOString().slice(0, 10);
+
+/** 29 February becomes 1 March in a year that does not have it. */
+export function shiftYears(date, delta) {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(Date.UTC(year + delta, month - 1, day)).toISOString().slice(0, 10);
+}

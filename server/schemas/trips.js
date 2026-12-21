@@ -1,18 +1,14 @@
 import { z } from 'zod';
-import { CATEGORIES, MAX_TRIP_DAYS, TRAVEL_STYLES, TRIP_STATUSES } from '../lib/constants.js';
+import { CATEGORIES, DAY_PARTS, MAX_TRIP_DAYS, TRAVEL_STYLES, TRIP_STATUSES } from '../lib/constants.js';
 import { countDays } from '../lib/dates.js';
 import { isoDate, money, text } from './common.js';
 
-const place = (label) =>
-  text(label, 80).transform((value) => {
-    const clean = value.replace(/\s+/g, ' ');
-    // Only fix names typed fully in lower case; leave "McLeod Ganj" alone.
-    return clean === clean.toLowerCase() ? clean.replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase()) : clean;
-  });
+/** An id from GET /api/places. Names are not accepted, so a trip can only go to a real place. */
+const placeId = z.string({ error: 'Choose a city from the list.' }).regex(/^[a-z0-9-]{1,40}$/, 'Choose a city from the list.');
 
 const fields = z.object({
-  origin: place('Starting city'),
-  destination: place('Destination'),
+  originId: placeId,
+  destinationId: placeId,
   startDate: isoDate,
   endDate: isoDate,
   travelers: z.number('Travelers must be a number.').int().min(1, 'At least 1 traveler is needed.').max(50),
@@ -31,9 +27,14 @@ const optionalFields = z
   .partial();
 
 /** Rules that need more than one field. Also used on the merged result of an update. */
-export function findTripProblems({ origin, destination, startDate, endDate }) {
+export function findTripProblems({ origin, originPlace, destination, destinationPlace, startDate, endDate }) {
   const errors = {};
-  if (origin.toLowerCase() === destination.toLowerCase()) {
+  // Two towns can share a name. Trips from before the city list have names only.
+  const same =
+    originPlace && destinationPlace
+      ? originPlace.id === destinationPlace.id
+      : origin.toLowerCase() === destination.toLowerCase();
+  if (same) {
     errors.destination = 'Destination must be different from the starting city.';
   }
   if (endDate < startDate) {
@@ -47,4 +48,38 @@ export function findTripProblems({ origin, destination, startDate, endDate }) {
 export const createTripBody = fields.extend(optionalFields.shape);
 export const updateTripBody = fields.partial().extend(optionalFields.shape);
 
-export const planBody = z.object({ plan: z.record(z.string(), z.unknown(), 'Plan is required.') });
+const stop = z.object({
+  time: z.enum(DAY_PARTS, 'Choose morning, afternoon or evening.'),
+  place: text('Place', 120),
+  note: z.string().trim().max(400, 'Note can be at most 400 characters.').default(''),
+});
+
+const day = z.object({
+  title: z.string().trim().max(120).default(''),
+  stops: z.array(stop).max(20, 'A day can have at most 20 stops.'),
+});
+
+export const itineraryBody = z.object({ days: z.array(day).max(MAX_TRIP_DAYS) });
+export const generateBody = z.object({ wish: z.string().trim().max(300, 'Use at most 300 characters.').default('') });
+
+/** What the AI must send back. Longer texts are cut instead of refused. */
+export const aiItinerary = z.object({
+  days: z
+    .array(
+      z.object({
+        title: z.string().transform((value) => value.trim().slice(0, 120)),
+        stops: z
+          .array(
+            z.object({
+              time: z.enum(DAY_PARTS),
+              place: z.string().trim().min(1).transform((value) => value.slice(0, 120)),
+              note: z.string().transform((value) => value.trim().slice(0, 400)),
+            })
+          )
+          .min(1)
+          .transform((stops) => stops.slice(0, 20)),
+      })
+    )
+    .min(1),
+  tips: z.array(z.string().trim().min(1).transform((value) => value.slice(0, 300))).transform((tips) => tips.slice(0, 6)),
+});

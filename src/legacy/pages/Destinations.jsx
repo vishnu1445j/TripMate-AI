@@ -206,8 +206,7 @@ export default function Destinations() {
                     Details
                   </Button>
                   <Link
-                    to="/plan"
-                    state={{ destination: dest.name, budget: dest.estimatedCost }}
+                    to={`/trips/new?${new URLSearchParams({ destination: dest.name, budget: dest.estimatedCost })}`}
                     style={{ flex: 1.3, textDecoration: 'none' }}
                     onClick={(e) => e.stopPropagation()}
                   >
@@ -317,8 +316,7 @@ export default function Destinations() {
 
             <div style={{ display: 'flex', gap: 12 }}>
               <Link
-                to="/plan"
-                state={{ destination: selected.name, budget: selected.estimatedCost }}
+                to={`/trips/new?${new URLSearchParams({ destination: selected.name, budget: selected.estimatedCost })}`}
                 style={{ flex: 1, textDecoration: 'none' }}
               >
                 <Button variant="primary" style={{ width: '100%', justifyContent: 'center' }} icon={Plane}>

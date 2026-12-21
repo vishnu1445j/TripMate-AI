@@ -5,6 +5,8 @@ const formatter = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC', ...options });
 
 const full = formatter({ year: 'numeric' });
+const short = formatter({});
+const shortWithWeekday = formatter({ weekday: 'short' });
 const withWeekday = formatter({ weekday: 'short', year: 'numeric' });
 
 /** Today where the user is, not in UTC: at 2 am in India the UTC date is still yesterday. */
@@ -22,6 +24,10 @@ export const countDays = (start: string, end: string) =>
   Math.round((Date.parse(end) - Date.parse(start)) / DAY_MS) + 1;
 
 export const formatDay = (date: string) => full.format(Date.parse(date));
+
+/** Without the year, for days inside a trip. */
+export const formatShortDay = (date: string) => short.format(Date.parse(date));
+export const formatTripDay = (date: string) => shortWithWeekday.format(Date.parse(date));
 
 export const formatRange = (start: string, end: string) => full.formatRange(Date.parse(start), Date.parse(end));
 

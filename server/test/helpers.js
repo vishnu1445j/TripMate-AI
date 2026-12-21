@@ -8,9 +8,30 @@ import { parseEnv } from '../config/env.js';
 export const ORIGIN = 'http://localhost:5173';
 export const PASSWORD = 'correct-horse-1';
 
+const realFetch = globalThis.fetch;
+
+/**
+ * Answers calls to other companies' servers, so tests never use the internet.
+ * replies: { 'host.example': (url, init) => body | Response }. Returns the list of calls.
+ */
+export function mockInternet(replies = {}) {
+  const calls = [];
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(input);
+    if (url.hostname === '127.0.0.1') return realFetch(input, init);
+    calls.push({ url, headers: init?.headers, body: init?.body && JSON.parse(init.body) });
+    const reply = replies[url.hostname];
+    if (!reply) throw new TypeError(`No internet in tests: ${url.hostname}`);
+    const answer = reply(url, init);
+    return answer instanceof Response ? answer : Response.json(answer);
+  };
+  return calls;
+}
+
 /** Starts the real app on a free port with its own throwaway database. */
-export async function startApi({ limits = { apiLimit: 10_000, loginLimit: 10_000 }, env: overrides } = {}) {
+export async function startApi({ limits = { apiLimit: 10_000, loginLimit: 10_000, aiLimit: 10_000 }, env: overrides } = {}) {
   const mongo = await MongoMemoryServer.create();
+  mockInternet();
   const env = parseEnv({
     NODE_ENV: 'test',
     MONGODB_URI: mongo.getUri('tripmate-test'),
@@ -68,8 +89,8 @@ export async function startApi({ limits = { apiLimit: 10_000, loginLimit: 10_000
 }
 
 export const tripInput = (overrides) => ({
-  origin: 'Mumbai',
-  destination: 'Goa',
+  originId: 'mumbai',
+  destinationId: 'goa',
   startDate: '2027-01-10',
   endDate: '2027-01-12',
   travelers: 2,

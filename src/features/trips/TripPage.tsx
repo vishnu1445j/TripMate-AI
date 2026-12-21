@@ -10,8 +10,10 @@ import { whenText } from './timing';
 
 const TABS = [
   { to: '.', label: 'Overview' },
+  { to: 'plan', label: 'Plan' },
   { to: 'budget', label: 'Budget' },
   { to: 'expenses', label: 'Expenses' },
+  { to: 'assistant', label: 'Assistant' },
 ];
 
 export function TripPage() {
@@ -47,8 +49,8 @@ export function TripPage() {
         <ButtonLink variant="secondary" to="edit">Edit trip</ButtonLink>
       </div>
 
-      <nav aria-label="Trip" className="mt-6 border-b border-line">
-        <ul className="flex gap-1">
+      <nav aria-label="Trip" className="-mx-5 mt-6 overflow-x-auto [scrollbar-width:none] border-b border-line px-5 lg:mx-0 lg:px-0">
+        <ul className="flex justify-between sm:justify-start sm:gap-1">
           {TABS.map(({ to, label }) => (
             <li key={to}>
               <NavLink
@@ -56,7 +58,7 @@ export function TripPage() {
                 end
                 className={({ isActive }) =>
                   cn(
-                    '-mb-px flex min-h-12 items-center border-b-2 px-3 font-medium transition-colors sm:px-4',
+                    'flex min-h-12 items-center border-b-2 px-1.5 text-[0.9375rem] font-medium transition-colors sm:px-4 sm:text-base',
                     isActive ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-text'
                   )
                 }

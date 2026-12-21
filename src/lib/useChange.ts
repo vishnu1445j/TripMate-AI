@@ -10,7 +10,7 @@ export function useChange<Input, Output>(change: (input: Input) => Promise<Outpu
     mutationFn: change,
     onSuccess: (output) => {
       onDone?.(output);
-      return client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== 'session' });
+      return client.invalidateQueries({ predicate: ({ queryKey: [name] }) => name === 'trips' || name === 'expenses' });
     },
   });
 }

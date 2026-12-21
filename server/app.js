@@ -9,8 +9,10 @@ import { errorHandler, routeNotFound } from './middleware/errors.js';
 import { checkOrigin } from './middleware/origin.js';
 import { authRoutes } from './routes/auth.js';
 import { expenseRoutes } from './routes/expenses.js';
+import { placeRoutes } from './routes/places.js';
 import { reportRoutes } from './routes/reports.js';
 import { tripRoutes } from './routes/trips.js';
+import { createAI } from './services/ai.js';
 
 const WINDOW_MS = 15 * 60 * 1000;
 
@@ -18,9 +20,10 @@ const limiter = (limit, message, options) =>
   rateLimit({ windowMs: WINDOW_MS, limit, standardHeaders: true, legacyHeaders: false, message: { message }, ...options });
 
 /** Builds the API without connecting or listening, so tests can use it directly. */
-export function createApp(env, { apiLimit = 600, loginLimit = 20 } = {}) {
+export function createApp(env, { apiLimit = 600, loginLimit = 20, aiLimit = 30 } = {}) {
   const app = express();
   const auth = createAuth(env);
+  const ai = createAI(env);
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1); // One proxy (Render, Railway) in front: needed for the real client IP.
@@ -43,10 +46,18 @@ export function createApp(env, { apiLimit = 600, loginLimit = 20 } = {}) {
     skipSuccessfulRequests: true,
   });
 
+  // Per person, not per address: the AI has a free limit that everyone shares.
+  const aiLimiter = limiter(aiLimit, 'You have asked the AI many times. Please wait a few minutes.', {
+    keyGenerator: (req) => req.user.id,
+  });
+
   app.use('/api/auth', authRoutes({ auth, loginLimiter }));
-  app.use('/api/trips', auth.requireUser, tripRoutes());
+  app.use('/api/trips', auth.requireUser, tripRoutes({ ai, aiLimiter }));
+  app.use('/api/places', auth.requireUser, placeRoutes());
   app.use('/api/expenses', auth.requireUser, expenseRoutes());
   app.use('/api/reports', auth.requireUser, reportRoutes());
+
+  app.get('/api/ai', auth.requireUser, (req, res) => res.json({ enabled: ai.enabled }));
 
   app.use(routeNotFound);
   app.use(errorHandler);

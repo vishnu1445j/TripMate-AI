@@ -1,3 +1,4 @@
+import ChatMessage from '../models/ChatMessage.js';
 import Expense from '../models/Expense.js';
 import Trip from '../models/Trip.js';
 import { CATEGORIES } from '../lib/constants.js';
@@ -5,6 +6,7 @@ import { countDays } from '../lib/dates.js';
 import { badRequest, notFound } from '../lib/errors.js';
 import { roundMoney } from '../lib/money.js';
 import { findTripProblems } from '../schemas/trips.js';
+import { findPlace } from './places.js';
 
 const emptyCategories = () => Object.fromEntries(CATEGORIES.map((key) => [key, 0]));
 
@@ -43,6 +45,19 @@ function assertValid(trip) {
   if (first) throw badRequest(first, errors);
 }
 
+/** Turns the place ids from the API into the names and coordinates that are stored. */
+async function withPlaces({ originId, destinationId, ...input }) {
+  const [origin, destination] = await Promise.all([
+    originId && findPlace(originId, 'origin'),
+    destinationId && findPlace(destinationId, 'destination'),
+  ]);
+  return {
+    ...input,
+    ...(origin && { origin: origin.name, originPlace: origin }),
+    ...(destination && { destination: destination.name, destinationPlace: destination }),
+  };
+}
+
 /** Finds a trip that belongs to this user. Someone else's trip looks exactly like a missing one. */
 export async function findOwnTrip(userId, tripId, select) {
   const trip = await Trip.findOne({ _id: tripId, user: userId }).select(select);
@@ -66,13 +81,14 @@ export async function listTrips(userId) {
 export const getTrip = async (userId, tripId) => presentOne(await findOwnTrip(userId, tripId));
 
 export async function createTrip(userId, input) {
-  assertValid(input);
-  return present(await Trip.create({ ...input, user: userId }));
+  const trip = await withPlaces(input);
+  assertValid(trip);
+  return present(await Trip.create({ ...trip, user: userId }));
 }
 
 export async function updateTrip(userId, tripId, { estimates, ...changes }) {
   const trip = await findOwnTrip(userId, tripId);
-  trip.set(changes);
+  trip.set(await withPlaces(changes));
   for (const [category, value] of Object.entries(estimates ?? {})) trip.set(`estimates.${category}`, value);
   assertValid(trip);
   await trip.save();
@@ -81,21 +97,8 @@ export async function updateTrip(userId, tripId, { estimates, ...changes }) {
 
 export async function deleteTrip(userId, tripId) {
   const trip = await findOwnTrip(userId, tripId);
-  // Expenses go first: if this stops halfway, the trip is still there and can be deleted again.
+  // The trip goes last: if this stops halfway, it is still there and can be deleted again.
+  await ChatMessage.deleteMany({ user: userId, trip: trip._id });
   await Expense.deleteMany({ user: userId, trip: trip._id });
   await trip.deleteOne();
-}
-
-export async function getPlan(userId, tripId) {
-  const trip = await findOwnTrip(userId, tripId, '+plan');
-  if (!trip.plan) throw notFound('Plan');
-  return trip.plan;
-}
-
-export async function savePlan(userId, tripId, plan) {
-  const trip = await findOwnTrip(userId, tripId, '+plan');
-  trip.set('plan', plan);
-  trip.markModified('plan');
-  await trip.save();
-  return trip.plan;
 }

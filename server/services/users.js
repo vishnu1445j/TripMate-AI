@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import ChatMessage from '../models/ChatMessage.js';
 import Expense from '../models/Expense.js';
 import Trip from '../models/Trip.js';
 import User from '../models/User.js';
@@ -51,6 +52,7 @@ export async function changePassword(userId, { currentPassword, newPassword }) {
 
 export async function deleteAccount(userId, password) {
   const user = await confirmPassword(userId, password, 'password');
+  await ChatMessage.deleteMany({ user: user._id });
   await Expense.deleteMany({ user: user._id });
   await Trip.deleteMany({ user: user._id });
   await user.deleteOne();

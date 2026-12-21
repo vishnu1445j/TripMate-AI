@@ -10,6 +10,9 @@ const tripSchema = new mongoose.Schema(
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     origin: { type: String, required: true },
     destination: { type: String, required: true },
+    // { id, name, region, latitude, longitude, timezone } from services/places.js. Missing on old trips.
+    originPlace: { type: mongoose.Schema.Types.Mixed, default: null },
+    destinationPlace: { type: mongoose.Schema.Types.Mixed, default: null },
     startDate: { type: String, required: true }, // YYYY-MM-DD: a calendar day, with no time zone
     endDate: { type: String, required: true },
     travelers: { type: Number, default: 1, min: 1 },
@@ -19,9 +22,10 @@ const tripSchema = new mongoose.Schema(
     status: { type: String, enum: TRIP_STATUSES, default: 'upcoming' },
     image: { type: String, default: '' },
     estimates,
-    plan: { type: mongoose.Schema.Types.Mixed, select: false },
+    // { destination, byAI, days: [{ title, stops: [{ time, place, note }] }], tips }. Day 1 is the first day of the trip.
+    itinerary: { type: mongoose.Schema.Types.Mixed, select: false },
   },
-  { ...schemaOptions('user', 'plan'), minimize: false }
+  { ...schemaOptions('user', 'itinerary'), minimize: false }
 );
 
 tripSchema.index({ user: 1, startDate: -1 });

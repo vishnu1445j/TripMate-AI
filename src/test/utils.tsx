@@ -4,9 +4,10 @@ import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-rout
 import { afterEach, vi } from 'vitest';
 import { createQueryClient } from '@/app/queryClient';
 
-// jsdom does not implement these two. Focus and Esc are checked in a real browser.
+// jsdom does not implement these. Focus, Esc and scrolling are checked in a real browser.
 HTMLDialogElement.prototype.showModal = function () { this.open = true; };
 HTMLDialogElement.prototype.close = function () { this.open = false; };
+Element.prototype.scrollIntoView = () => {};
 
 type Reply = [status: number, body?: unknown];
 export type Call = { key: string; body: unknown };

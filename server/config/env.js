@@ -19,6 +19,9 @@ const envSchema = z.object({
     .min(32, 'must be at least 32 characters')
     // The old example value was published on GitHub, so anyone could sign tokens with it.
     .refine((secret) => !secret.startsWith('tripmate_'), 'is the old public example value; generate a new one'),
+  // Without a key the app works as usual and says that AI is not set up.
+  GEMINI_API_KEY: z.string().trim().default(''),
+  GEMINI_MODEL: z.string().trim().min(1).default('gemini-helium'),
   CLIENT_ORIGINS: z.string().default('http://localhost:5173').transform(list),
 });
 

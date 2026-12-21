@@ -13,7 +13,6 @@ const links = {
   Product: [
     { label: 'Plan Trip', to: '/plan' },
     { label: 'Expense Tracker', to: '/expenses' },
-    { label: 'AI Advisor', to: '/ai' },
     { label: 'Destinations', to: '/destinations' },
     { label: 'Budget Compare', to: '/compare' },
   ],

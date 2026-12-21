@@ -1,0 +1,61 @@
+/**
+ * Places Open-Meteo's search misses or puts far down: regions, old names and tourist spots.
+ * [id, name, region, latitude, longitude, other names]
+ * A region uses its main town, because weather needs one point.
+ */
+const ROWS = [
+  ['goa', 'Goa', 'India', 15.491, 73.828, []],
+  ['panaji', 'Panaji', 'Goa, India', 15.491, 73.828, ['Panjim']],
+  ['mumbai', 'Mumbai', 'Maharashtra, India', 19.076, 72.878, ['Bombay']],
+  ['bengaluru', 'Bengaluru', 'Karnataka, India', 12.972, 77.594, ['Bangalore']],
+  ['chennai', 'Chennai', 'Tamil Nadu, India', 13.083, 80.271, ['Madras']],
+  ['kolkata', 'Kolkata', 'West Bengal, India', 22.573, 88.364, ['Calcutta']],
+  ['varanasi', 'Varanasi', 'Uttar Pradesh, India', 25.318, 82.974, ['Banaras', 'Benares', 'Kashi']],
+  ['prayagraj', 'Prayagraj', 'Uttar Pradesh, India', 25.436, 81.846, ['Allahabad']],
+  ['mysuru', 'Mysuru', 'Karnataka, India', 12.296, 76.639, ['Mysore']],
+  ['kochi', 'Kochi', 'Kerala, India', 9.931, 76.267, ['Cochin']],
+  ['thiruvananthapuram', 'Thiruvananthapuram', 'Kerala, India', 8.524, 76.937, ['Trivandrum']],
+  ['alappuzha', 'Alappuzha', 'Kerala, India', 9.498, 76.339, ['Alleppey']],
+  ['visakhapatnam', 'Visakhapatnam', 'Andhra Pradesh, India', 17.687, 83.218, ['Vizag']],
+  ['puducherry', 'Puducherry', 'India', 11.942, 79.808, ['Pondicherry']],
+  ['ooty', 'Ooty', 'Tamil Nadu, India', 11.41, 76.695, ['Udhagamandalam']],
+  ['coorg', 'Coorg', 'Karnataka, India', 12.424, 75.738, ['Kodagu', 'Madikeri']],
+  ['manali', 'Manali', 'Himachal Pradesh, India', 32.24, 77.189, []],
+  ['spiti', 'Spiti Valley', 'Himachal Pradesh, India', 32.228, 78.071, ['Kaza']],
+  ['kutch', 'Kutch', 'Gujarat, India', 23.242, 69.667, ['Kachchh']],
+  ['rann-of-kutch', 'Rann of Kutch', 'Gujarat, India', 23.797, 69.523, ['Dhordo', 'White Rann', 'Rann Utsav']],
+  ['gir', 'Gir National Park', 'Gujarat, India', 21.17, 70.597, ['Sasan Gir']],
+  ['somnath', 'Somnath', 'Gujarat, India', 20.888, 70.401, []],
+  ['statue-of-unity', 'Statue of Unity', 'Gujarat, India', 21.838, 73.719, ['Kevadia', 'Ekta Nagar']],
+  ['kerala', 'Kerala', 'India', 9.931, 76.267, []],
+  ['kashmir', 'Kashmir', 'India', 34.084, 74.797, []],
+  ['ladakh', 'Ladakh', 'India', 34.153, 77.577, []],
+  ['meghalaya', 'Meghalaya', 'India', 25.579, 91.893, []],
+  ['sikkim', 'Sikkim', 'India', 27.339, 88.607, []],
+  ['andaman', 'Andaman Islands', 'India', 11.623, 92.727, ['Port Blair', 'Sri Vijaya Puram']],
+  ['havelock', 'Havelock Island', 'Andaman and Nicobar, India', 11.976, 92.988, ['Swaraj Dweep']],
+  ['lonavala', 'Lonavala', 'Maharashtra, India', 18.755, 73.406, []],
+  ['alibaug', 'Alibaug', 'Maharashtra, India', 18.641, 72.872, ['Alibag']],
+  ['pavagadh', 'Pavagadh', 'Gujarat, India', 22.483, 73.512, ['Champaner']],
+  ['mathura', 'Mathura', 'Uttar Pradesh, India', 27.492, 77.674, []],
+  ['gurugram', 'Gurugram', 'Haryana, India', 28.46, 77.027, ['Gurgaon']],
+  ['dharamshala', 'Dharamshala', 'Himachal Pradesh, India', 32.219, 76.323, ['Dharamsala']],
+  ['auli', 'Auli', 'Uttarakhand, India', 30.529, 79.565, []],
+  ['yamunotri', 'Yamunotri', 'Uttarakhand, India', 31.014, 78.46, []],
+  ['ranthambore', 'Ranthambore', 'Rajasthan, India', 26.017, 76.503, ['Ranthambhore']],
+  ['kumbhalgarh', 'Kumbhalgarh', 'Rajasthan, India', 25.153, 73.587, []],
+  ['cherrapunji', 'Cherrapunji', 'Meghalaya, India', 25.27, 91.732, ['Sohra']],
+  ['mangaluru', 'Mangaluru', 'Karnataka, India', 12.914, 74.856, ['Mangalore']],
+  ['murudeshwar', 'Murudeshwar', 'Karnataka, India', 14.094, 74.485, []],
+  ['kanyakumari', 'Kanyakumari', 'Tamil Nadu, India', 8.088, 77.539, ['Kanniyakumari']],
+  ['kovalam', 'Kovalam', 'Kerala, India', 8.4, 76.979, []],
+  ['wayanad', 'Wayanad', 'Kerala, India', 11.685, 76.132, []],
+  ['maldives', 'Maldives', '', 4.175, 73.509, []],
+  ['bali', 'Bali', 'Indonesia', -8.65, 115.217, []],
+];
+const TIME_ZONES = { bali: 'Asia/Makassar', maldives: 'Indian/Maldives' };
+
+export const POPULAR_PLACES = ROWS.map(([id, name, region, latitude, longitude, otherNames]) => ({
+  otherNames,
+  place: { id, name, region, latitude, longitude, timezone: TIME_ZONES[id] ?? 'Asia/Kolkata' },
+}));

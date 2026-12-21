@@ -106,10 +106,6 @@ async function request(endpoint, options = {}) {
   }
 }
 
-const post = (endpoint, body, options) =>
-  request(endpoint, { method: 'POST', body: JSON.stringify(body), ...options });
-
-const put = (endpoint, body) => request(endpoint, { method: 'PUT', body: JSON.stringify(body) });
 const patch = (endpoint, body) => request(endpoint, { method: 'PATCH', body: JSON.stringify(body) });
 const del = (endpoint, body) =>
   request(endpoint, { method: 'DELETE', body: body === undefined ? undefined : JSON.stringify(body) });
@@ -125,14 +121,7 @@ const CATEGORY_LABELS = {
   shopping: 'Shopping',
   misc: 'Other',
 };
-const CATEGORY_IDS = {
-  ...Object.fromEntries(Object.entries(CATEGORY_LABELS).map(([id, label]) => [label.toLowerCase(), id])),
-  misc: 'misc',
-  miscellaneous: 'misc',
-};
 const PAYMENT_LABELS = { upi: 'UPI', card: 'Card', cash: 'Cash', other: 'Other' };
-
-const number = (value) => (value === undefined ? undefined : Number(value));
 
 export function tripFromApi(trip) {
   const categories = {};
@@ -146,26 +135,6 @@ export function tripFromApi(trip) {
     estimatedCost: trip.estimatedTotal,
     actualCost: trip.spent,
     categories: { ...categories, miscellaneous: categories.misc },
-  };
-}
-
-function tripToApi(trip) {
-  const estimates = {};
-  for (const [name, value] of Object.entries(trip.categories || {})) {
-    const id = CATEGORY_IDS[name.toLowerCase()];
-    if (id) estimates[id] = Math.max(estimates[id] || 0, Number(value?.estimated) || 0);
-  }
-  return {
-    origin: trip.origin || trip.from,
-    destination: trip.destination,
-    startDate: trip.startDate,
-    endDate: trip.endDate,
-    travelers: number(trip.travelers),
-    budget: number(trip.budget),
-    travelStyle: trip.travelStyle,
-    status: trip.status,
-    image: trip.image,
-    ...(trip.categories && { estimates }),
   };
 }
 
@@ -183,13 +152,4 @@ export const authAPI = {
   updateProfile: ({ name, phone, homeCity, travelStyle }) =>
     patch('/auth/me', { name, phone, homeCity, travelStyle }),
   deleteAccount: (password) => del('/auth/me', { password }),
-};
-
-export const tripsAPI = {
-  createTrip: async (trip) => ({ trip: tripFromApi((await post('/trips', tripToApi(trip))).trip) }),
-};
-
-export const plansAPI = {
-  getForTrip: async (tripId) => (await request(`/trips/${tripId}/plan`)).plan,
-  saveForTrip: (tripId, plan) => put(`/trips/${tripId}/plan`, { plan }),
 };
