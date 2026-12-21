@@ -133,13 +133,42 @@ test('without a key nothing is sent and the answer says so', async () => {
   assert.equal(calls.length, 0);
 });
 
-test('one lost or overloaded answer is asked again', async () => {
+test('a lost, overloaded or unusable answer is asked from the other model', async () => {
   const user = await api.signedIn();
   const trip = await newTrip(user);
-  for (const failure of [() => { throw new Error('timeout'); }, () => Response.json([{}], { status: 503 })]) {
-    let count = 0;
-    mockGemini(() => (++count === 1 ? failure() : answer('Yes.')));
+  const failures = [
+    () => { throw new Error('timeout'); },
+    () => Response.json([{}], { status: 503 }),
+    () => Response.json([{}], { status: 429 }),
+    () => answer('Half', 'incomplete'),
+  ];
+  for (const failure of failures) {
+    const calls = mockGemini((url, { body }) => (JSON.parse(body).model === 'gemini-helium' ? failure() : answer('Yes.')));
     assert.equal((await user.post(`/trips/${trip.id}/messages`, { text: 'Hi' })).status, 201);
-    assert.equal(count, 2);
+    const models = calls.filter((call) => call.url.hostname === GEMINI).map((call) => call.body.model);
+    assert.deepEqual(models, ['gemini-helium', 'gemini-3.1-flash-lite']);
   }
+});
+
+test('a slow model gets help, the first answer wins and the other call is stopped', async () => {
+  const ai = createAI({ GEMINI_API_KEY: KEY, GEMINI_MODEL: 'slow', GEMINI_BACKUP_MODELS: ['quick'] });
+  let stopped = false;
+  const never = (signal) =>
+    new Promise((_, reject) => signal.addEventListener('abort', () => { stopped = true; reject(signal.reason); }));
+  const asked = [];
+  mockGemini((url, { body, signal }) => {
+    const { model } = JSON.parse(body);
+    asked.push(model);
+    return model === 'slow' ? never(signal) : answer('Yes.');
+  });
+  assert.equal(await ai.ask({ system: '', messages: [], patienceMs: 20 }), 'Yes.');
+  assert.deepEqual(asked, ['slow', 'quick']);
+  assert.equal(stopped, true);
+});
+
+test('a refused key is not tried again', async () => {
+  const ai = createAI({ GEMINI_API_KEY: KEY, GEMINI_MODEL: 'a', GEMINI_BACKUP_MODELS: ['b'] });
+  const calls = mockGemini(() => Response.json([{}], { status: 403 }));
+  await assert.rejects(ai.ask({ system: '', messages: [] }), { message: /not accepted/ });
+  assert.equal(calls.length, 1);
 });

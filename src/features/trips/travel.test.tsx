@@ -85,8 +85,17 @@ test('a new trip is checked step by step and then opened', async () => {
   await userEvent.clear(to);
   await userEvent.type(to, 'surat');
   await userEvent.click(await screen.findByRole('option', { name: /Surat/ }));
-  await userEvent.type(screen.getByLabelText('First day'), '2027-02-10');
-  expect(screen.getByLabelText<HTMLInputElement>('Last day').value).toBe('2027-02-12');
+  const firstDay = screen.getByLabelText<HTMLInputElement>('First day');
+  const lastDay = screen.getByLabelText<HTMLInputElement>('Last day');
+  expect([firstDay.min, lastDay.min]).toEqual([today(), today()]);
+  // Phones and keyboards can still enter a day that the calendar does not offer.
+  await userEvent.type(firstDay, addDays(today(), -1));
+  await click('button', 'Next');
+  await screen.findByText('The first day cannot be before today.');
+  await userEvent.clear(lastDay);
+  await userEvent.clear(firstDay);
+  await userEvent.type(firstDay, today());
+  expect(lastDay.value).toBe(addDays(today(), 2));
   await click('button', 'Next');
   await screen.findByText('Choose a place different from your starting city.');
 
@@ -108,8 +117,8 @@ test('a new trip is checked step by step and then opened', async () => {
   expect(calls.find((call) => call.key === 'POST /trips')?.body).toEqual({
     originId: 'surat',
     destinationId: 'diu',
-    startDate: '2027-02-10',
-    endDate: '2027-02-12',
+    startDate: today(),
+    endDate: addDays(today(), 2),
     travelers: 1,
     budget: 15000,
     travelStyle: 'Premium',
@@ -256,4 +265,20 @@ test('weather says whether it is a forecast or an earlier year', async () => {
   expect(screen.queryByText(/mm rain/)).toBeNull();
   await router.navigate('/trips/old');
   await screen.findByRole('link', { name: 'Choose Goa again' });
+});
+
+test('a trip that has already begun can still be edited, but not moved to another past day', async () => {
+  const begun = makeTrip({ startDate: addDays(today(), -1), endDate: today() });
+  const calls = mockApi({ ...server([begun], []), [`PATCH /trips/${begun.id}`]: [200, { trip: begun }] });
+  const { router } = openApp(routes, `/trips/${begun.id}/edit`);
+  const firstDay = await screen.findByLabelText('First day');
+  await userEvent.clear(firstDay);
+  await userEvent.type(firstDay, addDays(today(), -2));
+  await click('button', 'Save changes');
+  await screen.findByText('The first day cannot be before today.');
+  await userEvent.clear(firstDay);
+  await userEvent.type(firstDay, begun.startDate);
+  await click('button', 'Save changes');
+  await waitFor(() => expect(router.state.location.pathname).toBe(`/trips/${begun.id}`));
+  expect(calls.find((call) => call.key.startsWith('PATCH'))?.body).toMatchObject({ startDate: begun.startDate });
 });

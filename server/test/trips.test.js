@@ -32,6 +32,7 @@ test('bad trips are refused with the field name', async () => {
     [{ startDate: '2027-02-01', endDate: '2027-01-01' }, 'endDate'],
     [{ startDate: '2027-02-30' }, 'startDate'],
     [{ endDate: '2027-06-10' }, 'endDate'],
+    [{ startDate: '2026-12-19' }, 'startDate'],
     [{ destinationId: 'mumbai' }, 'destination'],
     [{ destinationId: undefined }, 'destinationId'],
     [{ destinationId: 'Xyzabad' }, 'destinationId'],
@@ -65,6 +66,16 @@ test('update checks new values against the saved ones', async () => {
   assert.equal((await user.patch(`/trips/${trip.id}`, { endDate: '2027-01-01' })).status, 400);
   assert.equal((await user.patch(`/trips/${trip.id}`, { originId: 'goa' })).status, 400);
   assert.equal((await user.get(`/trips/${trip.id}`)).body.trip.endDate, '2027-01-12');
+});
+
+test('a trip that has begun can be changed, but not moved further back', async () => {
+  const user = await api.signedIn();
+  const { id } = await newTrip(user);
+  await Trip.updateOne({ _id: id }, { startDate: '2026-12-15', endDate: '2026-12-22' });
+  const change = async (body) => (await user.patch(`/trips/${id}`, body)).status;
+  assert.equal(await change({ startDate: '2026-12-15', endDate: '2026-12-23', budget: 100 }), 200);
+  assert.equal(await change({ startDate: '2026-12-14' }), 400);
+  assert.equal(await change({ startDate: '2026-12-21' }), 200);
 });
 
 test('a trip cannot be moved to another account', async () => {

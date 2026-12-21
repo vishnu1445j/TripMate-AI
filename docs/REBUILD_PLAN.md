@@ -150,6 +150,7 @@ Darek phase na ante app chalti hovi joie.
 
 **Phase 4: AI ane asli data** (puru, 21 Dec 2026)
 - City search, weather, Gemini itinerary, Assistant.
+- Mukhya AI model modu pade, busy hoy ke limit puri thay to backup models ne puchhay chhe (`GEMINI_BACKUP_MODELS`). Free plan ma `gemini-helium` na divas na 20 sawal j chhe.
 - *Puru kyare:* khoto city na chale; key na hoy to pan app chale.
 
 **Phase 4.5: Book tab** (puru, 21 Dec 2026)

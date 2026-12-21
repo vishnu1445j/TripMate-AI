@@ -1,6 +1,6 @@
 import * as z from 'zod';
 import type { Place } from '@/features/places/data';
-import { countDays } from '@/lib/dates';
+import { countDays, today } from '@/lib/dates';
 import { moneyText } from '@/lib/moneyText';
 import { TRAVEL_STYLES, type Trip } from './data';
 
@@ -27,7 +27,8 @@ type WhereAndWhen = z.output<typeof whereAndWhen>;
 // These rules compare two fields. They must also run while the later steps are still empty.
 const when = ({ value }: { value: unknown }) => whereAndWhen.safeParse(value).success;
 
-export const tripSchema = whereAndWhen
+/** savedStart: a trip that has begun keeps its first day while other things change. */
+export const tripSchema = (savedStart?: string) => whereAndWhen
   .extend({
     travelers: z
       .string()
@@ -43,6 +44,11 @@ export const tripSchema = whereAndWhen
     error: 'Choose a place different from your starting city.',
     when,
   })
+  .refine((trip: WhereAndWhen) => trip.startDate === savedStart || trip.startDate >= today(), {
+    path: ['startDate'],
+    error: 'The first day cannot be before today.',
+    when,
+  })
   .refine((trip: WhereAndWhen) => trip.endDate >= trip.startDate, {
     path: ['endDate'],
     error: 'The last day cannot be before the first day.',
@@ -55,7 +61,7 @@ export const tripSchema = whereAndWhen
   });
 
 /** What is typed in the form: numbers are still text. */
-export type TripDraft = z.input<typeof tripSchema>;
+export type TripDraft = z.input<ReturnType<typeof tripSchema>>;
 
 export const toDraft = (trip: Trip): TripDraft => ({
   origin: trip.originPlace ?? trip.origin,

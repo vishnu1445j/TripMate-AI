@@ -22,6 +22,9 @@ const envSchema = z.object({
   // Without a key the app works as usual and says that AI is not set up.
   GEMINI_API_KEY: z.string().trim().default(''),
   GEMINI_MODEL: z.string().trim().min(1).default('gemini-helium'),
+  // Asked in this order when the first model is slow, busy or used up. On the free tier that happens a lot,
+  // and every model has its own limit there.
+  GEMINI_BACKUP_MODELS: z.string().default('gemini-3.1-flash-lite,gemini-3-flash-preview,gemini-3.5-flash-lite').transform(list),
   // Flight and hotel prices from Google, through serpapi.com. Without it people get links to the right search.
   SERPAPI_KEY: z.string().trim().default(''),
   // Trains and their fares, through railcore.tech. Without it people get an estimate and a link.

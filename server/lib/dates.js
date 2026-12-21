@@ -7,6 +7,9 @@ export function countDays(startDate, endDate) {
 
 export const shiftDays = (date, delta) => new Date(Date.parse(date) + delta * DAY_MS).toISOString().slice(0, 10);
 
+/** The calendar day where it is earliest on earth. A date before this is in the past for everyone. */
+export const earliestToday = () => new Date(Date.now() - DAY_MS / 2).toISOString().slice(0, 10);
+
 /** 29 February becomes 1 March in a year that does not have it. */
 export function shiftYears(date, delta) {
   const [year, month, day] = date.split('-').map(Number);

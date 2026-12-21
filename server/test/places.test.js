@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { shiftDays, shiftYears } from '../lib/dates.js';
+import Trip from '../models/Trip.js';
 import { mockInternet, startApi, tripInput } from './helpers.js';
 
 const SEARCH = 'geocoding-api.open-meteo.com';
@@ -75,7 +76,8 @@ function mockWeather() {
   });
 }
 async function weatherFor(startDate, endDate) {
-  const { trip } = (await user.post('/trips', tripInput({ startDate, endDate }))).body;
+  const { trip } = (await user.post('/trips', tripInput())).body;
+  await Trip.updateOne({ _id: trip.id }, { startDate, endDate }); // Also trips that began in the past.
   return (await user.get(`/trips/${trip.id}/weather`)).body.weather;
 }
 

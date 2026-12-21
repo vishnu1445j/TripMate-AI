@@ -7,7 +7,7 @@ import { Choice, ChoiceGroup, MoneyField, TextField } from '@/components/ui/Fiel
 import { Notice } from '@/components/ui/Notice';
 import { CityField } from '@/features/places/CityField';
 import type { Place } from '@/features/places/data';
-import { addDays, countDays, plural } from '@/lib/dates';
+import { addDays, countDays, plural, today } from '@/lib/dates';
 import { showServerError } from '@/lib/formErrors';
 import { TRAVEL_STYLES, type TripInput } from './data';
 import { INTERESTS, tripSchema, type TripDraft } from './form';
@@ -46,11 +46,11 @@ function WhereAndWhen({ form, suggestedDays = 3 }: PartProps) {
     <div className="grid gap-5 sm:grid-cols-2">
       <CityInput form={form} name="origin" label="From" />
       <CityInput form={form} name="destination" label="To" />
-      <TextField label="First day" type="date" error={errors.startDate?.message} {...startDate} />
+      <TextField label="First day" type="date" min={today()} error={errors.startDate?.message} {...startDate} />
       <TextField
         label="Last day"
         type="date"
-        min={start}
+        min={start || today()}
         error={errors.endDate?.message}
         hint={start && end >= start ? plural(countDays(start, end), 'day') : undefined}
         {...register('endDate')}
@@ -104,7 +104,7 @@ const PARTS: { title: string; fields: Path<TripDraft>[]; Part: (props: PartProps
 const ALL_FIELDS = PARTS.flatMap((part) => part.fields);
 
 const useTripForm = (defaultValues: TripDraft) =>
-  useForm<TripDraft, unknown, TripInput>({ resolver: zodResolver(tripSchema), defaultValues });
+  useForm<TripDraft, unknown, TripInput>({ resolver: zodResolver(tripSchema(defaultValues.startDate)), defaultValues });
 
 const RootError = ({ form }: { form: Form }) =>
   form.formState.errors.root ? <Notice tone="danger">{form.formState.errors.root.message}</Notice> : null;

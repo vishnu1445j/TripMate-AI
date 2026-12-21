@@ -58,6 +58,7 @@ export async function generateItinerary(ai, userId, tripId, wish) {
     system: SYSTEM,
     messages: [{ role: 'user', text: wish ? `${request}\n\nThe traveller's wish: ${wish}` : request }],
     schema: SCHEMA,
+    patienceMs: 6000 + count * 600, // A longer trip is more to write.
   });
 
   const result = aiItinerary.safeParse(answer);

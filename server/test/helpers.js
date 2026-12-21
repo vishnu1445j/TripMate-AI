@@ -10,6 +10,11 @@ export const PASSWORD = 'correct-horse-1';
 
 const realFetch = globalThis.fetch;
 
+// The clock starts on this day, so the trips in the tests are always still to come.
+const realNow = Date.now;
+const shift = Date.parse('2026-12-21T06:00:00Z') - realNow();
+Date.now = () => realNow() + shift;
+
 /**
  * Answers calls to other companies' servers, so tests never use the internet.
  * replies: { 'host.example': (url, init) => body | Response }. Returns the list of calls.
@@ -22,7 +27,7 @@ export function mockInternet(replies = {}) {
     calls.push({ url, headers: init?.headers, body: init?.body && JSON.parse(init.body) });
     const reply = replies[url.hostname];
     if (!reply) throw new TypeError(`No internet in tests: ${url.hostname}`);
-    const answer = reply(url, init);
+    const answer = await reply(url, init);
     return answer instanceof Response ? answer : Response.json(answer);
   };
   return calls;

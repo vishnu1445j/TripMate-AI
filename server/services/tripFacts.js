@@ -3,9 +3,14 @@ import { getTripWeather } from './weather.js';
 
 const placeText = (name, place) => (place?.region ? `${name}, ${place.region}` : name);
 
-/** Weather is a bonus for the AI. When it does not load, the AI simply is not told about it. */
+const WEATHER_WAIT_MS = 2500;
+
+/** Weather is a bonus for the AI. When it does not load quickly, the AI simply is not told about it. */
 async function weatherText(trip) {
-  const weather = await getTripWeather(trip).catch(() => null);
+  let timer;
+  const late = new Promise((resolve) => { timer = setTimeout(resolve, WEATHER_WAIT_MS, null); });
+  const weather = await Promise.race([getTripWeather(trip).catch(() => null), late]);
+  clearTimeout(timer);
   if (!weather) return null;
   const unit = weather.kind === 'forecast' ? '% chance of rain' : ' mm rain';
   const days = weather.days.map((day) => `${day.date} ${day.min} to ${day.max}°C, ${day.rain ?? 0}${unit}`);

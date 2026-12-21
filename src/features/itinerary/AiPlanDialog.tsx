@@ -35,7 +35,7 @@ export function AiPlanDialog({ tripId, replaces, onClose }: AiPlanDialogProps) {
         </Button>
         <p role="status" className="text-sm text-muted">
           {write.isPending
-            ? 'This can take up to a minute.'
+            ? 'This usually takes 5 to 15 seconds.'
             : 'Google Gemini gets your cities, dates, number of people and interests. It does not get your name or email.'}
         </p>
       </form>

@@ -2,7 +2,7 @@ import ChatMessage from '../models/ChatMessage.js';
 import Expense from '../models/Expense.js';
 import Trip from '../models/Trip.js';
 import { CATEGORIES } from '../lib/constants.js';
-import { countDays } from '../lib/dates.js';
+import { countDays, earliestToday } from '../lib/dates.js';
 import { badRequest, notFound } from '../lib/errors.js';
 import { roundMoney } from '../lib/money.js';
 import { findTripProblems } from '../schemas/trips.js';
@@ -39,8 +39,12 @@ function present(trip, spentByCategory = emptyCategories()) {
   };
 }
 
-function assertValid(trip) {
+/** savedStart: a trip that has begun keeps its first day while other things change. */
+function assertValid(trip, savedStart) {
   const errors = findTripProblems(trip);
+  if (trip.startDate !== savedStart && trip.startDate < earliestToday()) {
+    errors.startDate = 'A trip cannot start before today.';
+  }
   const [first] = Object.values(errors);
   if (first) throw badRequest(first, errors);
 }
@@ -88,9 +92,10 @@ export async function createTrip(userId, input) {
 
 export async function updateTrip(userId, tripId, { estimates, ...changes }) {
   const trip = await findOwnTrip(userId, tripId);
+  const savedStart = trip.startDate;
   trip.set(await withPlaces(changes));
   for (const [category, value] of Object.entries(estimates ?? {})) trip.set(`estimates.${category}`, value);
-  assertValid(trip);
+  assertValid(trip, savedStart);
   await trip.save();
   return presentOne(trip);
 }
