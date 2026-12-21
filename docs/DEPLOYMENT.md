@@ -2,7 +2,7 @@
 
 Website ane API banne **Vercel** par chale chhe, database **MongoDB Atlas** par. Banne na free plan chale.
 
-Juni site je Vercel project ma chhe e j project vaparvano chhe, etle address e j rahe chhe. `main` branch ma push thata j Vercel navu version live kare chhe. Etle **pahela pagla 1 thi 3 karo, push chhelle.**
+**21 Dec 2026 thi live:** https://trip-mate-ai-ashen.vercel.app (Vercel project `trip-mate-ai`, database `tripmate`, Mumbai). Pagla 1 ane 2 thai gaya chhe; pagla 3 (Gmail) baki chhe.
 
 Password, connection string ke API key koi ne moklavo nahi, chat ma pan nahi.
 
@@ -46,7 +46,11 @@ Aa vagar pan site chale chhe; fakt Forgot password kahe chhe ke email set up nat
 
 ## 4. Live karvu
 
-`rebuild` ne `main` ma merge kari push karo. Vercel ma **Deployments** par 1 thi 2 minute ma **Ready** dekhashe.
+1. `rebuild` branch push karo. Vercel ek alag preview site banave chhe; badhu tya tapaso. Preview ane live site ek j database vapre chhe.
+2. `main` ma push karo ane Vercel ma **Deployments** par **Ready** thay tya sudhi raho.
+3. E deployment kholo, **... > Promote** dabavo. Aa vagar juni version j live rahe chhe, karan ke **Settings > Environments > Production** ma **Auto-assign Custom Production Domains** bandh chhe.
+
+Setting badlo to e pan navi deployment pachhi j lagu pade chhe: **Redeploy**, pachhi **Promote**.
 
 ## 5. Tapaso
 

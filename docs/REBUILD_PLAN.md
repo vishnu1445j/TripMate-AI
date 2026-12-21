@@ -172,7 +172,8 @@ Darek phase na ante app chalti hovi joie.
 - Vercel par juni site ni jagya e: website files, ane API ek function (`api/index.js`, `vercel.json`). Ek j address, etle CORS nathi.
 - Limits (login, AI, email) database ma ganay chhe (`server/lib/limitStore.js`), karan ke Vercel par ek sathe ghani copy chale chhe.
 - Forgot password: email Gmail thi jay chhe (`server/services/passwordReset.js`).
-- Baki: Vercel ma Atlas ane settings, `rebuild` ne `main` ma merge, live tapas.
+- 21 Dec 2026: https://trip-mate-ai-ashen.vercel.app par live.
+- Baki: Forgot password na email mate Gmail account.
 - *Puru kyare:* live site par signup thi expense sudhi no aakho flow chale.
 
 ---
