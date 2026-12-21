@@ -44,6 +44,7 @@ const travelRoutes: RouteObject[] = [
   page('/trips/:tripId', async () => (await import('@/features/trips/TripPage')).TripPage, [
     page(undefined, async () => (await import('@/features/trips/OverviewTab')).OverviewTab),
     page('plan', async () => (await import('@/features/itinerary/PlanTab')).PlanTab),
+    page('book', async () => (await import('@/features/booking/BookTab')).BookTab),
     page('budget', async () => (await import('@/features/trips/BudgetTab')).BudgetTab),
     page('expenses', async () => (await import('@/features/trips/ExpensesTab')).ExpensesTab),
     page('assistant', async () => (await import('@/features/assistant/AssistantTab')).AssistantTab),

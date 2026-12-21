@@ -11,9 +11,10 @@ import { whenText } from './timing';
 const TABS = [
   { to: '.', label: 'Overview' },
   { to: 'plan', label: 'Plan' },
+  { to: 'book', label: 'Book' },
   { to: 'budget', label: 'Budget' },
   { to: 'expenses', label: 'Expenses' },
-  { to: 'assistant', label: 'Assistant' },
+  { to: 'assistant', label: 'Ask AI' },
 ];
 
 export function TripPage() {
@@ -58,7 +59,7 @@ export function TripPage() {
                 end
                 className={({ isActive }) =>
                   cn(
-                    'flex min-h-12 items-center border-b-2 px-1.5 text-[0.9375rem] font-medium transition-colors sm:px-4 sm:text-base',
+                    'flex min-h-12 items-center border-b-2 px-1 text-[0.9375rem] font-medium transition-colors sm:px-4 sm:text-base',
                     isActive ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-text'
                   )
                 }

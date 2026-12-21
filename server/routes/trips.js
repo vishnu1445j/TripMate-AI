@@ -3,12 +3,14 @@ import { validate } from '../middleware/validate.js';
 import { idParams } from '../schemas/common.js';
 import { messageBody } from '../schemas/assistant.js';
 import { createTripBody, generateBody, itineraryBody, updateTripBody } from '../schemas/trips.js';
+import { flightsQuery, offersQuery } from '../schemas/booking.js';
 import * as assistant from '../services/assistant.js';
+import { getBookingLinks, getFlights, getFlightSellers, getHotels, getHotelSellers } from '../services/booking.js';
 import * as itinerary from '../services/itinerary.js';
 import * as trips from '../services/trips.js';
 import { getTripWeather } from '../services/weather.js';
 
-export function tripRoutes({ ai, aiLimiter }) {
+export function tripRoutes({ ai, aiLimiter, prices, priceLimiter }) {
   const router = Router();
   const params = idParams;
 
@@ -35,6 +37,30 @@ export function tripRoutes({ ai, aiLimiter }) {
 
   router.get('/:id/weather', validate({ params }), async (req, res) => {
     res.json({ weather: await getTripWeather(await trips.findOwnTrip(req.user._id, req.valid.params.id)) });
+  });
+
+  // Everything needed to book this trip: links to the right route and date, and prices when they are set up.
+  const ownTrip = (req) => trips.findOwnTrip(req.user._id, req.valid.params.id);
+
+  router.get('/:id/booking', validate({ params }), async (req, res) => {
+    res.json({ ...getBookingLinks(await ownTrip(req)), prices: prices.enabled });
+  });
+
+  router.get('/:id/flights', priceLimiter, validate({ params, query: flightsQuery }), async (req, res) => {
+    res.json(await getFlights(prices, await ownTrip(req), req.valid.query.way));
+  });
+
+  router.get('/:id/flights/sellers', priceLimiter, validate({ params, query: flightsQuery.extend(offersQuery.shape) }), async (req, res) => {
+    const { way, token } = req.valid.query;
+    res.json({ sellers: await getFlightSellers(prices, await ownTrip(req), way, token) });
+  });
+
+  router.get('/:id/hotels', priceLimiter, validate({ params }), async (req, res) => {
+    res.json(await getHotels(prices, await ownTrip(req)));
+  });
+
+  router.get('/:id/hotels/sellers', priceLimiter, validate({ params, query: offersQuery }), async (req, res) => {
+    res.json({ sellers: await getHotelSellers(prices, await ownTrip(req), req.valid.query.token) });
   });
 
   router.get('/:id/itinerary', validate({ params }), async (req, res) => {

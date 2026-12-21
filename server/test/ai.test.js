@@ -132,3 +132,14 @@ test('without a key nothing is sent and the answer says so', async () => {
   await assert.rejects(ai.ask({ system: '', messages: [] }), { status: 503, message: /not set up/ });
   assert.equal(calls.length, 0);
 });
+
+test('one lost or overloaded answer is asked again', async () => {
+  const user = await api.signedIn();
+  const trip = await newTrip(user);
+  for (const failure of [() => { throw new Error('timeout'); }, () => Response.json([{}], { status: 503 })]) {
+    let count = 0;
+    mockGemini(() => (++count === 1 ? failure() : answer('Yes.')));
+    assert.equal((await user.post(`/trips/${trip.id}/messages`, { text: 'Hi' })).status, 201);
+    assert.equal(count, 2);
+  }
+});

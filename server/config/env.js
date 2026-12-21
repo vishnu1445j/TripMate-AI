@@ -22,6 +22,8 @@ const envSchema = z.object({
   // Without a key the app works as usual and says that AI is not set up.
   GEMINI_API_KEY: z.string().trim().default(''),
   GEMINI_MODEL: z.string().trim().min(1).default('gemini-helium'),
+  // Flight and hotel prices from Google, through serpapi.com. Without it people get links to the right search.
+  SERPAPI_KEY: z.string().trim().default(''),
   CLIENT_ORIGINS: z.string().default('http://localhost:5173').transform(list),
 });
 

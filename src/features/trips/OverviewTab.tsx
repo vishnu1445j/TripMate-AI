@@ -3,7 +3,6 @@ import { ButtonLink } from '@/components/ui/Button';
 import { useExpenses } from '@/features/expenses/data';
 import { useExpenseLink } from '@/features/expenses/dialogLink';
 import { ExpenseList } from '@/features/expenses/ExpenseList';
-import { BookLinks } from './BookLinks';
 import { CategoryBars } from './CategoryBars';
 import { useTrip } from './data';
 import { MoneyLeft } from './MoneyLeft';
@@ -47,7 +46,15 @@ export function OverviewTab() {
             </div>
           )}
         </section>
-        {isAhead && <BookLinks trip={trip} />}
+        {isAhead && (
+          <section className="grid justify-items-start gap-4">
+            <div>
+              <h2 className="font-heading text-xl font-semibold">Tickets and hotels</h2>
+              <p className="mt-1 text-muted">See buses, trains, flights and rooms for your dates.</p>
+            </div>
+            <ButtonLink variant="secondary" to="book">Find tickets and a hotel</ButtonLink>
+          </section>
+        )}
         <section>
           <h2 className="font-heading text-xl font-semibold">Your preferences</h2>
           <p className="mt-2 text-muted">
