@@ -1,15 +1,17 @@
 import { Bus, Plane, TrainFront, type LucideIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Button, ButtonLink, ExternalButton } from '@/components/ui/Button';
 import { Choice, ChoiceGroup } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
 import { Spinner } from '@/components/ui/Spinner';
 import { useExpenseLink } from '@/features/expenses/dialogLink';
 import { useTrip } from '@/features/trips/data';
+import { rupees } from '@/lib/money';
 import { countDays, formatShortDay, formatTripDay, today } from '@/lib/dates';
-import { useBooking, type Journey, type Route, type Way } from './data';
+import { useBooking, type Estimate, type Journey, type Route, type Way } from './data';
 import { Flights } from './Flights';
 import { Hotels } from './Hotels';
+import { Trains } from './Trains';
 
 /** IRCTC opens a train this many days before it leaves. */
 const TRAIN_OPENS_DAYS = 60;
@@ -28,6 +30,8 @@ function stopsText(route: Route, journey: Journey) {
     : names;
 }
 
+const range = ({ low, high }: Estimate) => `${rupees(low)} to ${rupees(high)}`;
+
 type ModeProps = {
   Icon: LucideIcon;
   title: string;
@@ -35,11 +39,13 @@ type ModeProps = {
   route: Route | null;
   missing: string;
   note?: string | false;
+  /** Usual fares, shown under the stops. */
+  usual?: ReactNode;
   action: ReactNode;
   children?: ReactNode;
 };
 
-function Mode({ Icon, title, journey, route, missing, note, action, children }: ModeProps) {
+function Mode({ Icon, title, journey, route, missing, note, usual, action, children }: ModeProps) {
   return (
     <section className="border-t border-line py-5">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
@@ -48,6 +54,7 @@ function Mode({ Icon, title, journey, route, missing, note, action, children }: 
           <div className="min-w-0">
             <h3 className="text-lg font-semibold">{title}</h3>
             <p className="text-muted">{route ? stopsText(route, journey) : missing}</p>
+            {route && usual}
             {route && note && <p className="mt-1 text-muted">{note}</p>}
           </div>
         </div>
@@ -58,10 +65,12 @@ function Mode({ Icon, title, journey, route, missing, note, action, children }: 
   );
 }
 
-function Ways({ journey, prices }: { journey: Journey; prices: boolean }) {
+function Ways({ journey, prices, trains }: { journey: Journey; prices: boolean; trains: boolean }) {
   const trip = useTrip();
   const [flightsShown, setFlightsShown] = useState(false);
+  const [trainsShown, setTrainsShown] = useState(false);
   const { bus, train, flight, date } = journey;
+  const trainsOpen = countDays(today(), date) - 1 <= TRAIN_OPENS_DAYS;
 
   return (
     <div>
@@ -71,6 +80,7 @@ function Ways({ journey, prices }: { journey: Journey; prices: boolean }) {
         journey={journey}
         route={bus}
         missing={`No buses on redBus between ${journey.from} and ${journey.to}.`}
+        usual={bus && <p className="mt-1">Estimate: <strong className="font-semibold tabular-nums">{range(bus.estimate)}</strong> each</p>}
         action={<ExternalButton href={bus?.url}>See buses and fares</ExternalButton>}
       />
       <Mode
@@ -79,9 +89,32 @@ function Ways({ journey, prices }: { journey: Journey; prices: boolean }) {
         journey={journey}
         route={train}
         missing={`No railway station near ${journey.from} or ${journey.to}, or both use the same one.`}
-        note={countDays(today(), date) - 1 > TRAIN_OPENS_DAYS && `Trains can be booked from ${TRAIN_OPENS_DAYS} days before.`}
-        action={<ExternalButton href={train?.url}>See trains and fares</ExternalButton>}
-      />
+        note={!trainsOpen && `Trains can be booked from ${TRAIN_OPENS_DAYS} days before.`}
+        usual={
+          train && !trainsShown && (
+            <>
+              <p className="mt-1">Estimate for each person:</p>
+              <dl className="mt-1 grid w-fit grid-cols-[auto_auto] gap-x-5 gap-y-0.5">
+                {train.estimate.map((item) => (
+                  <Fragment key={item.name}>
+                    <dt className="text-muted">{item.name}</dt>
+                    <dd className="font-semibold tabular-nums">{range(item)}</dd>
+                  </Fragment>
+                ))}
+              </dl>
+            </>
+          )
+        }
+        action={
+          trains && trainsOpen ? (
+            !trainsShown && <Button onClick={() => setTrainsShown(true)}>Show trains and fares</Button>
+          ) : (
+            <ExternalButton href={train?.url}>See trains and fares</ExternalButton>
+          )
+        }
+      >
+        {trainsShown && <Trains trip={trip} way={journey.way} />}
+      </Mode>
       <Mode
         Icon={Plane}
         title="Flight"
@@ -98,6 +131,12 @@ function Ways({ journey, prices }: { journey: Journey; prices: boolean }) {
       >
         {prices && flightsShown && <Flights trip={trip} journey={journey} />}
       </Mode>
+      {(bus || train) && (
+        <p className="border-t border-line pt-4 text-sm text-muted">
+          Estimates come from the distance, not from live fares. Holidays, late booking and premium trains such as Vande
+          Bharat or Rajdhani cost more. The booking site shows the exact fare.
+        </p>
+      )}
     </div>
   );
 }
@@ -136,7 +175,7 @@ export function BookTab() {
   }
 
   const journey = data.journeys.find((item) => item.way === way)!;
-  const { stay, prices } = data;
+  const { stay, prices, trains } = data;
 
   return (
     <div className="max-w-3xl">
@@ -157,7 +196,7 @@ export function BookTab() {
         {journey.date < today() ? (
           <p className="text-muted">This day is over.</p>
         ) : (
-          <Ways key={way} journey={journey} prices={prices} />
+          <Ways key={way} journey={journey} prices={prices} trains={trains} />
         )}
       </div>
 
@@ -184,6 +223,7 @@ export function BookTab() {
         <ButtonLink {...expenseLink('new')} className="mt-4">Add expense</ButtonLink>
       </section>
       <p className="mt-6 text-sm text-muted">
+        {trains && 'Trains and their fares come from RailCore, which is not part of Indian Railways or IRCTC. '}
         {prices
           ? 'Flight and hotel prices come from Google. It gets your cities, dates and number of people, not your name. '
           : ''}

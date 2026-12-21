@@ -14,6 +14,7 @@ import { reportRoutes } from './routes/reports.js';
 import { tripRoutes } from './routes/trips.js';
 import { createAI } from './services/ai.js';
 import { createPrices } from './services/prices.js';
+import { createTrains } from './services/trains.js';
 
 const WINDOW_MS = 15 * 60 * 1000;
 
@@ -26,6 +27,7 @@ export function createApp(env, { apiLimit = 600, loginLimit = 20, aiLimit = 30, 
   const auth = createAuth(env);
   const ai = createAI(env);
   const prices = createPrices(env);
+  const trains = createTrains(env);
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1); // One proxy (Render, Railway) in front: needed for the real client IP.
@@ -58,7 +60,7 @@ export function createApp(env, { apiLimit = 600, loginLimit = 20, aiLimit = 30, 
   });
 
   app.use('/api/auth', authRoutes({ auth, loginLimiter }));
-  app.use('/api/trips', auth.requireUser, tripRoutes({ ai, aiLimiter, prices, priceLimiter }));
+  app.use('/api/trips', auth.requireUser, tripRoutes({ ai, aiLimiter, prices, trains, priceLimiter }));
   app.use('/api/places', auth.requireUser, placeRoutes());
   app.use('/api/expenses', auth.requireUser, expenseRoutes());
   app.use('/api/reports', auth.requireUser, reportRoutes());

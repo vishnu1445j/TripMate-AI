@@ -24,6 +24,8 @@ const envSchema = z.object({
   GEMINI_MODEL: z.string().trim().min(1).default('gemini-helium'),
   // Flight and hotel prices from Google, through serpapi.com. Without it people get links to the right search.
   SERPAPI_KEY: z.string().trim().default(''),
+  // Trains and their fares, through railcore.tech. Without it people get an estimate and a link.
+  RAILCORE_KEY: z.string().trim().default(''),
   CLIENT_ORIGINS: z.string().default('http://localhost:5173').transform(list),
 });
 

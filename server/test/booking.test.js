@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { busEstimate, trainEstimate } from '../lib/fares.js';
 import { TRANSPORT_HUBS } from '../lib/transportHubs.js';
 import { mockInternet, startApi, tripInput } from './helpers.js';
 
 const KEY = 'test-price-key';
 const SERP = 'serpapi.com';
+const RAIL = 'ir.railcore.tech';
+const RAIL_KEY = 'test-train-key';
 let api;
-before(async () => { api = await startApi({ env: { SERPAPI_KEY: KEY }, limits: { priceLimit: 40 } }); });
+before(async () => { api = await startApi({ env: { SERPAPI_KEY: KEY, RAILCORE_KEY: RAIL_KEY }, limits: { priceLimit: 40 } }); });
 after(() => api.stop());
 
 const newTrip = async (user, overrides) => (await user.post('/trips', tripInput(overrides))).body.trip;
@@ -152,10 +155,77 @@ test('failures are plain messages that never hold the key', async () => {
   }
 });
 
+test('bus and train estimates hold the fares seen on the booking sites', async () => {
+  // km in a straight line, then the usual Sleeper and AC 3-tier fares on ConfirmTkt in December 2026.
+  for (const [km, sleeper, ac3] of [[208, 230, 543], [440, 335, 845], [412, 430, 1150], [679, 445, 1170], [1760, 890, 2235]]) {
+    const [sl, threeTier] = trainEstimate(km);
+    assert.ok(sl.low <= sleeper && sleeper <= sl.high, `Sleeper ${km} km`);
+    assert.ok(threeTier.low <= ac3 && ac3 <= threeTier.high, `AC 3-tier ${km} km`);
+  }
+  assert.deepEqual(busEstimate(208), { low: 350, high: 1350 });
+  assert.deepEqual(busEstimate(1), { low: 50, high: 100 });
+
+  const user = await api.signedIn();
+  const trip = await newTrip(user);
+  const { body } = await user.get(`/trips/${trip.id}/booking`);
+  const [going, back] = body.journeys;
+  assert.equal(body.trains, true);
+  assert.deepEqual(going.bus.estimate, back.bus.estimate);
+  assert.deepEqual(going.train.estimate.map(({ name }) => name), ['Sleeper', 'AC 3-tier', 'AC 2-tier']);
+  assert.equal(going.flight.estimate, undefined);
+});
+
+test('trains come with the fare in every class and a link to their own stations', async () => {
+  const user = await api.signedIn();
+  const trip = await newTrip(user, { startDate: '2027-01-15', endDate: '2027-01-17' });
+  const train = (number, departs, minutes, fares) => ({
+    train_number: number, train_name: `T ${number}`, extended_train_name: `Train ${number}`,
+    from_station_code: 'CSMT', from_station_name: 'Mumbai CSMT', to_station_code: 'MAO', to_station_name: 'Madgaon',
+    departure_time: departs, duration_minutes: minutes, availability_summary: fares,
+  });
+  const fare = (class_code, amount) => ({ class_code, fare: amount });
+  const calls = mockInternet({
+    [RAIL]: () => ({ success: true, data: { trains: [
+      train('2', '23:05', 720, [fare('3A', 1150), fare('SL', 430), fare('ZZ', 5), fare('2A', null)]),
+      train('1', '05:10', 500, [fare('CC', 1020)]),
+      train('3', '06:00', 500, []),
+    ] } }),
+  });
+  const { status, body } = await user.get(`/trips/${trip.id}/trains?way=going`);
+  await user.get(`/trips/${trip.id}/trains?way=going`);
+  assert.equal(status, 200);
+  assert.deepEqual(body.trains.map(({ number }) => number), ['1', '2']);
+  assert.deepEqual(body.trains[1].fares, [{ name: 'Sleeper', price: 430 }, { name: 'AC 3-tier', price: 1150 }]);
+  assert.equal(body.trains[1].arrives, '2027-01-16 11:05');
+  assert.equal(body.trains[1].url, 'https://www.confirmtkt.com/rbooking/trains/from/CSMT/to/MAO/15-01-2027');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].headers['X-RailCore-Key'], RAIL_KEY);
+  assert.deepEqual([calls[0].url.searchParams.get('from'), calls[0].url.searchParams.get('to')], ['MMCT', 'MAO']);
+});
+
+test('train failures are plain messages, and a day without trains is an empty list', async () => {
+  const user = await api.signedIn();
+  const cases = [
+    [401, 'INVALID_API_KEY', 503, /key on this server is not accepted/],
+    [402, 'CREDITS_EXHAUSTED', 503, /used up/],
+    [429, 'RATE_LIMITED', 503, /Try again later/],
+    [503, 'UPSTREAM_TIMEOUT', 502, /did not load/],
+    [404, 'NO_TRAINS_FOUND', 200, null],
+  ];
+  for (const [i, [status, code, expected, message]] of cases.entries()) {
+    const trip = await newTrip(user, { startDate: `2027-01-2${i}`, endDate: '2027-01-28' });
+    mockInternet({ [RAIL]: () => Response.json({ success: false, error: { code } }, { status }) });
+    const res = await user.get(`/trips/${trip.id}/trains?way=going`);
+    assert.equal(res.status, expected);
+    if (message) assert.match(res.body.message, message);
+    else assert.deepEqual(res.body.trains, []);
+  }
+});
+
 test('nobody can see the bookings of another person or use up all price checks', async () => {
   const [owner, other] = [await api.signedIn(), await api.signedIn()];
   const trip = await newTrip(owner);
-  for (const path of ['booking', 'flights?way=going', 'hotels', 'hotels/sellers?token=x']) {
+  for (const path of ['booking', 'trains?way=going', 'flights?way=going', 'hotels', 'hotels/sellers?token=x']) {
     assert.equal((await other.get(`/trips/${trip.id}/${path}`)).status, 404);
   }
   mockInternet({ [SERP]: () => ({ properties: [] }) });

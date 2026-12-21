@@ -1,5 +1,6 @@
 import { shiftDays } from '../lib/dates.js';
 import { AppError, badRequest } from '../lib/errors.js';
+import { busEstimate, trainEstimate } from '../lib/fares.js';
 import { distanceKm } from '../lib/geo.js';
 import { TRANSPORT_HUBS } from '../lib/transportHubs.js';
 
@@ -30,10 +31,15 @@ function ends(from, to, mode) {
   return a && b && a.hub !== b.hub ? [a, b] : null;
 }
 
-function link(pair, name, url) {
+function link(pair, name, url, estimate) {
   if (!pair) return null;
   const stop = (end) => ({ name: name(end), km: Math.round(end.km) });
-  return { from: stop(pair[0]), to: stop(pair[1]), url: url(pair[0].code, pair[1].code) };
+  return {
+    from: stop(pair[0]),
+    to: stop(pair[1]),
+    url: url(pair[0].code, pair[1].code),
+    ...(estimate && { estimate: estimate(distanceKm(pair[0].hub, pair[1].hub)) }),
+  };
 }
 
 function busUrl([fromId, fromName], [toId, toName], date) {
@@ -82,14 +88,14 @@ const nights = ({ startDate, endDate }) => ({
 const placeName = ({ destination, destinationPlace }) =>
   [destination, destinationPlace?.region].filter(Boolean).join(', ');
 
-/** Links that open the exact route and date, so nobody has to search again on the booking site. */
+/** Links that open the exact route and date, so nobody has to search again, and what a bus or train usually costs. */
 export function getBookingLinks(trip) {
   const { checkIn, checkOut } = nights(trip);
   return {
     journeys: Object.values(journeys(trip)).map(({ places: [from, to], ...journey }) => ({
       ...journey,
-      bus: link(ends(from, to, 'bus'), ({ hub }) => hub.name, (a, b) => busUrl(a, b, journey.date)),
-      train: link(ends(from, to, 'train'), ({ code }) => code[1], (a, b) => trainUrl(a, b, journey.date)),
+      bus: link(ends(from, to, 'bus'), ({ hub }) => hub.name, (a, b) => busUrl(a, b, journey.date), busEstimate),
+      train: link(ends(from, to, 'train'), ({ code }) => code[1], (a, b) => trainUrl(a, b, journey.date), trainEstimate),
       flight: link(ends(from, to, 'air'), ({ hub }) => hub.name, (a, b) =>
         flightUrl(a, b, journey.date, flightPeople(trip))
       ),
@@ -106,6 +112,48 @@ export function getBookingLinks(trip) {
       }),
     },
   };
+}
+
+/** "2026-12-26 22:20" and 95 minutes to "2026-12-26 23:55". */
+const afterMinutes = (dateTime, minutes) =>
+  new Date(Date.parse(`${dateTime.replace(' ', 'T')}Z`) + minutes * 60_000).toISOString().slice(0, 16).replace('T', ' ');
+
+const CLASS_NAMES = {
+  '2S': 'Second sitting',
+  SL: 'Sleeper',
+  CC: 'AC chair car',
+  '3E': 'AC 3-tier economy',
+  '3A': 'AC 3-tier',
+  '2A': 'AC 2-tier',
+  EC: 'Executive chair car',
+  '1A': 'AC first class',
+};
+
+/** The trains of one day with the fare in every class, earliest first. */
+export async function getTrains(trains, trip, way) {
+  const { places, date } = journeys(trip)[way];
+  const pair = ends(...places, 'train');
+  if (!pair) throw badRequest('There is no railway station near enough for this journey.');
+  const found = await trains.search({ from: pair[0].code[0], to: pair[1].code[0], date });
+  const list = found.trains
+    .filter((train) => /^\d\d:\d\d$/.test(train.departure_time) && train.duration_minutes > 0)
+    .map((train) => ({
+      number: train.train_number,
+      name: train.extended_train_name || train.train_name,
+      from: train.from_station_name,
+      to: train.to_station_name,
+      departs: `${date} ${train.departure_time}`,
+      arrives: afterMinutes(`${date} ${train.departure_time}`, train.duration_minutes),
+      minutes: train.duration_minutes,
+      fares: (train.availability_summary ?? [])
+        .filter(({ class_code: code, fare }) => CLASS_NAMES[code] && fare > 0)
+        .map(({ class_code: code, fare }) => ({ name: CLASS_NAMES[code], price: fare }))
+        .sort((a, b) => a.price - b.price),
+      url: trainUrl([train.from_station_code], [train.to_station_code], date),
+    }))
+    .filter(({ fares }) => fares.length > 0)
+    .sort((a, b) => a.departs.localeCompare(b.departs));
+  return { trains: list, checkedAt: found.checkedAt };
 }
 
 function flightParams(trip, way) {

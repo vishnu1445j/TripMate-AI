@@ -1,4 +1,4 @@
-import { countDays } from '@/lib/dates';
+import { countDays, plural } from '@/lib/dates';
 
 /** "2026-12-26 22:20" to "10:20 pm". */
 export function clock(dateTime: string) {
@@ -9,6 +9,17 @@ export function clock(dateTime: string) {
 /** Days between leaving and arriving, for a flight past midnight. */
 export const daysLater = (departs: string, arrives: string) =>
   countDays(departs.split(' ')[0]!, arrives.split(' ')[0]!) - 1;
+
+/** "10:20 pm to 7:50 am (1 day later)" */
+export function Times({ departs, arrives }: { departs: string; arrives: string }) {
+  const later = daysLater(departs, arrives);
+  return (
+    <>
+      {clock(departs)} to {clock(arrives)}
+      {later > 0 && <span className="text-sm font-normal text-muted"> ({plural(later, 'day')} later)</span>}
+    </>
+  );
+}
 
 export function duration(minutes: number) {
   const hours = Math.floor(minutes / 60);

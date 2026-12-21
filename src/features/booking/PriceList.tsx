@@ -11,10 +11,11 @@ type PriceListProps<T extends { checkedAt: string }> = {
   empty: string;
   note: (data: T) => string;
   items: (data: T) => ReactNode[];
+  after?: (data: T) => ReactNode;
 };
 
 /** Prices from the server with all their states. */
-export function PriceList<T extends { checkedAt: string }>({ query, loading, empty, note, items }: PriceListProps<T>) {
+export function PriceList<T extends { checkedAt: string }>({ query, loading, empty, note, items, after }: PriceListProps<T>) {
   const { data, error, refetch, isFetching } = useQuery(query);
   if (data) {
     const rows = items(data);
@@ -23,6 +24,7 @@ export function PriceList<T extends { checkedAt: string }>({ query, loading, emp
       <div>
         <p className="text-sm text-muted">{note(data)} {checkedText(data.checkedAt)}.</p>
         <ul className="mt-3 divide-y divide-line border-y border-line">{rows}</ul>
+        {after?.(data)}
       </div>
     );
   }

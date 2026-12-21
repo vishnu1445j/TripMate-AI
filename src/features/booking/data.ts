@@ -5,14 +5,16 @@ import { api } from '@/lib/api';
 export type Way = 'going' | 'back';
 type Stop = { name: string; /** From the city itself. */ km: number };
 export type Route = { from: Stop; to: Stop; url: string };
+/** What a ticket usually costs for one person, worked out from the distance. */
+export type Estimate = { low: number; high: number };
 export type Journey = {
   way: Way;
   from: string;
   to: string;
   date: string;
   /** null when there is no stop near one of the cities. */
-  bus: Route | null;
-  train: Route | null;
+  bus: (Route & { estimate: Estimate }) | null;
+  train: (Route & { estimate: (Estimate & { name: string })[] }) | null;
   flight: Route | null;
 };
 type Booking = {
@@ -20,6 +22,23 @@ type Booking = {
   stay: { checkIn: string; checkOut: string; url: string };
   /** Whether this server can show flight and hotel prices itself. */
   prices: boolean;
+  /** Whether it can list trains with their fares. */
+  trains: boolean;
+};
+
+export type Train = {
+  number: string;
+  name: string;
+  /** Station names. */
+  from: string;
+  to: string;
+  /** "2026-12-26 22:20" */
+  departs: string;
+  arrives: string;
+  minutes: number;
+  /** For one person, cheapest class first. */
+  fares: { name: string; price: number }[];
+  url: string;
 };
 
 export type Flight = {
@@ -87,6 +106,8 @@ const priceQuery = <T>(trip: Trip, path: string): UseQueryOptions<T> => ({
 
 export const flightsQuery = (trip: Trip, way: Way) =>
   priceQuery<Checked & { flights: Flight[] }>(trip, `flights?way=${way}`);
+export const trainsQuery = (trip: Trip, way: Way) =>
+  priceQuery<{ trains: Train[]; checkedAt: string }>(trip, `trains?way=${way}`);
 export const hotelsQuery = (trip: Trip) => priceQuery<Checked & { hotels: Hotel[] }>(trip, 'hotels');
 
 type Sellers = { sellers: Seller[] };

@@ -6,19 +6,9 @@ import { rupees } from '@/lib/money';
 import { flightSellersQuery, flightsQuery, type Flight, type Journey } from './data';
 import { PriceList } from './PriceList';
 import { SellersDialog } from './SellersDialog';
-import { clock, daysLater, duration } from './times';
+import { clock, duration, Times } from './times';
 
 const forPeople = (people: number) => (people === 1 ? 'for 1 person' : `for ${people} people together`);
-
-function Times({ departs, arrives }: Pick<Flight, 'departs' | 'arrives'>) {
-  const later = daysLater(departs, arrives);
-  return (
-    <>
-      {clock(departs)} to {clock(arrives)}
-      {later > 0 && <span className="text-sm font-normal text-muted"> ({plural(later, 'day')} later)</span>}
-    </>
-  );
-}
 
 const stops = ({ via }: Flight) => (via.length === 0 ? 'Direct' : `${plural(via.length, 'stop')} (${via.join(', ')})`);
 

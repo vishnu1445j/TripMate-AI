@@ -154,7 +154,9 @@ Darek phase na ante app chalti hovi joie.
 
 **Phase 4.5: Book tab** (puru, 21 Dec 2026)
 - Bus (redBus), train (ConfirmTkt), flight ane hotel ni link e j route ane tarikh sathe khule chhe.
-- `SERPAPI_KEY` hoy to flight ane hotel na bhaav app ma j dekhay. Bus ane train na bhaav mate public API nathi; redBus/IRCTC partner karar joiye.
+- `SERPAPI_KEY` hoy to flight ane hotel na bhaav app ma j dekhay.
+- `RAILCORE_KEY` hoy to train, samay ane class pramane bhadu app ma j dekhay (free plan fakt ajmaish/angat vaparash mate).
+- Bus nu ane key vagar train nu bhadu antar parthi andaje dekhay chhe (`server/lib/fares.js`). Live bus bhaav mate redBus partner karar joiye.
 - Sheher, station ane airport ni yaadi: `server/lib/transportHubs.js`.
 
 **Phase 5: Landing, Reports, Profile ane polish**
@@ -173,6 +175,7 @@ Darek phase na ante app chalti hovi joie.
 |---|---|---|
 | Navu MongoDB Atlas cluster no connection string (tame jate `server/.env` ma nakhjo) | Phase 6 pehla | Local database par kaam chalu rahe |
 | SerpApi key (`server/.env` ma `SERPAPI_KEY`), marji hoy to | Flight/hotel na bhaav | Bhaav ne badle sachi link dekhay |
+| RailCore key (`server/.env` ma `RAILCORE_KEY`), marji hoy to | Train na bhada | Andaje bhadu ane link dekhay |
 | Gemini API key (`server/.env` ma `GEMINI_API_KEY`) | Phase 4 | AI button "set up nathi" kahe |
 | Google login joie chhe ke nahi | Phase 2 | Email-password thi sharu |
 
