@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { parseEnv } from '../config/env.js';
+import { AppError } from '../lib/errors.js';
 import RateLimit from '../models/RateLimit.js';
 import { createLimitStore } from '../lib/limitStore.js';
 import { createMail } from '../services/mail.js';
@@ -8,7 +9,11 @@ import { PASSWORD, startApi } from './helpers.js';
 
 const NEW_PASSWORD = 'a-new-password-2';
 const sent = [];
-const mail = { enabled: true, send: async (message) => { sent.push(message); } };
+let mailError = null;
+const mail = {
+  check: async () => { if (mailError) throw mailError; },
+  send: async (message) => { sent.push(message); },
+};
 
 let api;
 before(async () => { api = await startApi({ limits: { loginLimit: 100, resetLimit: 3, mail } }); });
@@ -43,6 +48,15 @@ test('an unknown email gets the same answer and no mail', async () => {
   assert.equal(sent.length, before);
 });
 
+test('when emails do not work, known and unknown emails get the same answer', async (t) => {
+  t.after(() => { mailError = null; });
+  const user = await api.signedIn();
+  mailError = new AppError(503, 'No emails now.');
+  const [known, unknown] = [await forgot(user.email), await forgot('stranger@example.com')];
+  assert.equal(known.status, 503);
+  assert.deepEqual([known.status, known.body], [unknown.status, unknown.body]);
+});
+
 test('a link is not a session and a session is not a link', async () => {
   const user = await api.signedIn();
   await forgot(user.email);
@@ -73,11 +87,13 @@ test('limits are counted together by all copies of the API and end by themselves
   assert.ok(!JSON.stringify(await RateLimit.find().lean()).includes('someone'));
 });
 
-test('a live server never prints links and says when emails are not set up', () => {
+test('a live server never prints links and says when emails are not set up', async () => {
   const live = { MONGODB_URI: 'mongodb://127.0.0.1/x', JWT_SECRET: 'x'.repeat(32), NODE_ENV: 'production' };
   const gmail = { GMAIL_USER: 'app@example.com', GMAIL_APP_PASSWORD: 'abcd efgh ijkl mnop' };
   const site = { VERCEL_PROJECT_PRODUCTION_URL: 'tripmate.example' };
-  assert.equal(createMail(parseEnv({ ...live, ...site })).enabled, false);
+  const noGmail = createMail(parseEnv({ ...live, ...site }));
+  assert.equal(noGmail.enabled, false);
+  await assert.rejects(noGmail.check(), { status: 503 });
   assert.equal(createMail(parseEnv({ ...live, ...gmail })).enabled, false); // The address of the website is not known.
   const env = parseEnv({ ...live, ...gmail, ...site });
   assert.deepEqual([createMail(env).enabled, env.appUrl, env.GMAIL_APP_PASSWORD], [true, 'https://tripmate.example', 'abcdefghijklmnop']);

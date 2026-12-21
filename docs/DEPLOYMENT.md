@@ -42,7 +42,7 @@ Alag navu Gmail account vaparo to saru: loko ne enu address dekhay chhe, ane app
 2. https://myaccount.google.com/apppasswords par "TripMate" naam no app password banavo.
 3. E pagla 2 ma `GMAIL_APP_PASSWORD` ma nakho.
 
-Aa vagar pan site chale chhe; fakt Forgot password kahe chhe ke email set up nathi.
+Aa vagar pan site chale chhe; fakt Forgot password kahe chhe ke hamna email moklata nathi. Pahela `server/.env` ma nakhi local ma tapaso, pachhi Vercel ma.
 
 ## 4. Live karvu
 
@@ -78,7 +78,7 @@ Vercel > project > **Logs** ma juo.
 | `Server settings are not valid` | Je setting nu naam lakhyu hoy te pagla 2 ma tapaso, pachhi **Redeploy** |
 | `Cannot connect to MongoDB` | Atlas cluster pause to nathi? Network Access ma `0.0.0.0/0` chhe? |
 | `Emails are not set up` | Gmail ni be setting ane System Environment Variables tapaso, pachhi **Redeploy** |
-| `Gmail did not send` | App password khoto chhe ke kadhi nakhyo chhe. Navo banavo |
+| `Gmail refused` | `GMAIL_APP_PASSWORD` ma Google no 16 akshar no app password joie, Gmail no roj no password nahi chale |
 
 ---
 

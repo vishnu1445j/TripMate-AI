@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
-import { AppError, badRequest } from '../lib/errors.js';
+import { badRequest } from '../lib/errors.js';
 
 const VALID_MINUTES = 30;
 const BAD_LINK = 'This link is too old or was already used. Ask for a new one.';
@@ -11,7 +11,7 @@ export function createPasswordReset({ JWT_SECRET, appUrl }, mail) {
 
   /** Says nothing about whether the account exists. */
   async function sendLink(email) {
-    if (!mail.enabled) throw new AppError(503, 'Emails are not set up on this server yet.');
+    await mail.check(); // Before the search: an error only for known emails would give them away.
     const user = await User.findOne({ email });
     if (!user) return;
 

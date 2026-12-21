@@ -167,13 +167,13 @@ Darek phase na ante app chalti hovi joie.
 - Accessibility, dark mode, page dith alag JavaScript. Pehlo load: landing 138 KB, login 173 KB, trips 184 KB (gzip JS ane CSS).
 - *Puru kyare:* pehlo load gzip 200 KB thi ochho.
 
-**Phase 6: Juno code kadhvo ane deploy** (code taiyar, 21 Dec 2026; live karvanu baki)
+**Phase 6: Juno code kadhvo ane deploy** (live, 21 Dec 2026)
 - Firebase ane `scratch/` kadhi nakhya. README ane `docs/DEPLOYMENT.md` nava.
 - Vercel par juni site ni jagya e: website files, ane API ek function (`api/index.js`, `vercel.json`). Ek j address, etle CORS nathi.
 - Limits (login, AI, email) database ma ganay chhe (`server/lib/limitStore.js`), karan ke Vercel par ek sathe ghani copy chale chhe.
 - Forgot password: email Gmail thi jay chhe (`server/services/passwordReset.js`).
 - 21 Dec 2026: https://trip-mate-ai-ashen.vercel.app par live.
-- Baki: Forgot password na email mate Gmail account.
+- Hamna baju par: Forgot password na email mate Gmail no app password (`docs/DEPLOYMENT.md`, pagla 3).
 - *Puru kyare:* live site par signup thi expense sudhi no aakho flow chale.
 
 ---

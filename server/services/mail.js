@@ -18,6 +18,19 @@ export function createMail({ GMAIL_USER: user, GMAIL_APP_PASSWORD: pass, appUrl,
         })
       : null;
 
+  const enabled = Boolean(appUrl && (transport || showInTerminal));
+
+  /** Logs in to Gmail without sending, to know that emails work before anything is said about an account. */
+  async function check() {
+    if (!enabled) throw new AppError(503, 'Emails are not set up on this server yet.');
+    try {
+      await transport?.verify();
+    } catch (error) {
+      console.error(`[mail] Gmail refused: ${error.message}`);
+      throw new AppError(503, 'We cannot send password emails right now. Please try again later.');
+    }
+  }
+
   async function send({ to, subject, text }) {
     if (showInTerminal) {
       console.log(`[mail] No Gmail account is set up, so this was not sent.\nTo: ${to}\nSubject: ${subject}\n\n${text}`);
@@ -31,5 +44,5 @@ export function createMail({ GMAIL_USER: user, GMAIL_APP_PASSWORD: pass, appUrl,
     }
   }
 
-  return { enabled: Boolean(appUrl && (transport || showInTerminal)), send };
+  return { enabled, check, send };
 }
